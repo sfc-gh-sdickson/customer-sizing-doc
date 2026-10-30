@@ -1,0 +1,368 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="snowflake-source" content="cortex-agent-authored"/>
+<title>Auto Club – Snowflake Sizing Model: Working Assumptions</title>
+<script type="application/json" id="snowflake-report-metadata">{
+ "generated": "2026-10-30",
+ "intent": "Customer-facing version of ACSC sizing model estimated answers; internal account data removed",
+ "derivedFrom": "ACSC_Sizing_Model_Estimated_Answers.html",
+ "editable": {"fields": ["answer","confidence","rationale"], "stateBlock": "acsc-state", "originalBlock": "acsc-original"},
+ "sections": [
+  {"id": "purpose", "title": "Purpose"},
+  {"id": "environment", "title": "Current Environment"},
+  {"id": "validate", "title": "Key Item to Validate"},
+  {"id": "assumptions", "title": "Working Assumptions"},
+  {"id": "next", "title": "Discussion Priorities"},
+  {"id": "notes", "title": "Notes"}
+ ]
+}</script>
+<style>
+:root{color-scheme:light dark;--sf:#29B5E8;--navy:#11567F;
+ --bg:light-dark(#f5f8fb,#0b1620);--card:light-dark(#ffffff,#122433);--text:light-dark(#1f2937,#e5e7eb);
+ --muted:light-dark(#5b6b7b,#9fb3c4);--line:light-dark(#dde5ec,#24384a);--head:light-dark(#11567F,#7fd3f2);}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.5;font-size:15px}
+.wrap{max-width:1100px;width:100%;margin:0 auto;padding:clamp(14px,3vw,28px)}
+header.hero{background:linear-gradient(135deg,#11567F 0%,#1a7fb3 55%,#29B5E8 100%);color:#fff;border-radius:16px;padding:clamp(20px,4vw,36px);margin-bottom:22px;position:relative;overflow:hidden}
+header.hero svg.flake{position:absolute;right:-20px;top:-20px;width:180px;height:180px;opacity:.15}
+.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.12em;opacity:.9;font-weight:600}
+h1{margin:8px 0 10px;font-size:clamp(22px,3.6vw,32px);line-height:1.2}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;opacity:.95}
+.meta span{background:rgba(255,255,255,.15);padding:4px 10px;border-radius:999px}
+h2{color:var(--head);font-size:clamp(18px,2.6vw,22px);margin:30px 0 12px;padding-bottom:6px;border-bottom:3px solid var(--sf);display:flex;align-items:center;gap:10px}
+h2 .num{background:var(--sf);color:#fff;border-radius:8px;font-size:13px;padding:2px 9px}
+h3{color:var(--head);font-size:16px;margin:22px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:clamp(14px,2.5vw,20px)}
+.table-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{background:var(--navy);color:#fff;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+tr:last-child td{border-bottom:none}
+tbody tr:nth-child(even) td{background:light-dark(#f8fbfd,#0f1e2b)}
+table.kv{min-width:0}
+table.kv td:first-child{font-weight:700;color:var(--head);width:190px}
+td.n{font-weight:800;color:var(--sf);width:40px;text-align:center}
+td.q{font-weight:600;width:26%}
+td.r{color:var(--muted);font-size:13.5px;width:22%}
+td.c{white-space:nowrap;width:110px}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;color:#fff;white-space:nowrap}
+.b-high{background:#1e8e3e}.b-med{background:#29B5E8}.b-medlow{background:#e0a100;color:#1f2937}
+.b-lowmed{background:#ef7d1a}.b-low{background:#d93025}
+.legend{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:13px;color:var(--muted);margin:6px 0 10px}
+.warn{background:light-dark(#fff7e6,#2b2110);border:2px solid #ef7d1a;border-left:8px solid #ef7d1a;border-radius:12px;padding:clamp(14px,2.5vw,20px)}
+.warn h3{margin:0 0 6px;color:light-dark(#9a4a00,#ffb366)}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:12px 0}
+.cmp div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
+.cmp b{display:block;font-size:22px;color:var(--head)}
+.cmp small{color:var(--muted)}
+ol.prio{counter-reset:p;list-style:none;padding:0;margin:0;display:grid;gap:10px}
+ol.prio li{counter-increment:p;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px 12px 56px;position:relative}
+ol.prio li:before{content:counter(p);position:absolute;left:14px;top:12px;width:30px;height:30px;border-radius:50%;background:var(--sf);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+.caveat{border-left:5px solid var(--navy);background:light-dark(#eef5fa,#102738);padding:14px 16px;border-radius:8px}
+footer{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+.toc a{font-size:13px;text-decoration:none;color:var(--head);background:var(--card);border:1px solid var(--line);padding:5px 11px;border-radius:999px}
+@media print{header.hero{break-inside:avoid}table{min-width:0}}
+.dist{display:flex;height:14px;border-radius:999px;overflow:hidden;margin:8px 0 4px;border:1px solid var(--line)}
+.dist span{display:block;height:100%}
+th{position:sticky;top:0}
+.toolbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--sf);border-radius:10px;padding:10px 12px;margin:12px 0 6px;box-shadow:0 2px 8px rgba(17,86,127,.12)}
+.btn{appearance:none;border:1px solid var(--navy);background:var(--navy);color:#fff;font:inherit;font-size:13px;font-weight:700;padding:7px 12px;border-radius:8px;cursor:pointer;line-height:1.2}
+.btn:hover{filter:brightness(1.12)}
+.btn.secondary{background:transparent;color:var(--head);border-color:var(--sf)}
+.btn.danger{background:transparent;color:#d93025;border-color:#d93025}
+.btn.danger.armed{background:#d93025;color:#fff}
+.edcount{font-size:12.5px;font-weight:700;color:light-dark(#9a4a00,#ffb366)}
+.status{font-size:12.5px;color:var(--muted);margin-left:auto}
+.hint{font-size:12.5px;color:var(--muted);margin:0 0 6px}
+.hint .chip{display:inline-block;padding:0 6px;border-radius:4px;box-shadow:inset 4px 0 0 #ef7d1a;background:light-dark(#fff7e6,#2b2110);color:light-dark(#9a4a00,#ffb366);font-weight:700}
+td[contenteditable="true"]{cursor:text;outline:1px dashed transparent;outline-offset:-3px;transition:outline-color .15s,background .15s}
+td[contenteditable="true"]:hover{outline-color:var(--sf)}
+td[contenteditable="true"]:focus{outline:2px solid var(--sf);background:light-dark(#eef9fd,#0f2a3a)!important}
+td.edited{box-shadow:inset 4px 0 0 #ef7d1a;background:light-dark(#fff7e6,#2b2110)!important;position:relative}
+td.edited::after{content:"\270E edited";position:absolute;top:1px;right:5px;font-size:10px;font-weight:700;color:#ef7d1a;pointer-events:none}
+select.conf{appearance:none;-webkit-appearance:none;-moz-appearance:none;border:none;cursor:pointer;font:inherit;font-size:12px;font-weight:700;padding:4px 24px 4px 10px;border-radius:999px;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23ffffff'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 9px center!important}
+select.conf.b-medlow{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%231f2937'/%3E%3C/svg%3E")!important}
+select.conf:focus{outline:2px solid var(--navy);outline-offset:2px}
+select.conf option{background:#fff;color:#1f2937;font-weight:600}
+.dist span{transition:width .25s}
+@media print{.toolbar,.hint{display:none}td.edited::after{content:""}select.conf{background-image:none!important;padding-right:10px}}
+</style></head><body><div class="wrap">
+<header class="hero"><svg class="flake" viewBox="0 0 100 100" aria-hidden="true"><g stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none">
+<line x1="50" y1="8" x2="50" y2="92"/><line x1="13.6" y1="29" x2="86.4" y2="71"/><line x1="13.6" y1="71" x2="86.4" y2="29"/>
+<polyline points="40,16 50,26 60,16"/><polyline points="40,84 50,74 60,84"/></g></svg>
+<div class="eyebrow">Snowflake Sizing Model &middot; Working Session</div>
+<h1>Automobile Club of Southern California – Sizing Model: Working Assumptions</h1>
+<div class="meta"><span>Prepared by Snowflake for Auto Club</span><span>October 2026</span><span>Draft for joint validation</span></div></header>
+
+<nav class="toc"><a href="#purpose">1 · Purpose</a><a href="#environment">2 · Current Environment</a><a href="#validate">3 · Key Item to Validate</a><a href="#assumptions">4 · Working Assumptions</a><a href="#additional">4b · Additional Questions</a><a href="#next">5 · Discussion Priorities</a><a href="#notes">6 · Notes</a></nav>
+
+<h2 id="purpose"><span class="num">1</span>Purpose</h2>
+<div class="card">To build an accurate sizing model for migrating the remaining data domains to Snowflake, we've drafted <strong>working assumptions</strong> for each sizing question. These are starting points only. Please confirm, correct, or replace each one so the final model reflects your actual workloads, costs, and timeline.</div>
+
+<h2 id="environment"><span class="num">2</span>Current Environment <small style="font-weight:400;font-size:13px;color:var(--muted)">(our understanding)</small></h2>
+<div class="table-wrap"><table class="kv"><tbody>
+<tr><td>Live on Snowflake</td><td>Externally managed Iceberg data lake on AWS (S3 / Lake Formation / Glue); Teradata &amp; SQL Server migration; initial data mart</td></tr>
+<tr><td>Remaining scope</td><td>~16–18 data domains currently on Amazon Redshift</td></tr>
+<tr><td>Broader platform</td><td>Amazon SageMaker, Apache Spark, BigQuery, Databricks, SQL Server, MySQL, Oracle, PostgreSQL, Redshift, Teradata</td></tr>
+<tr><td>Integrations in progress</td><td>Reltio MDM (PrivateLink), Openflow, Dynamic Tables, Cortex AI / agents</td></tr>
+<tr><td>Recent Snowflake consumption</td><td>~$430K–$465K annualized (based on the last 30–90 days)</td></tr>
+</tbody></table></div>
+
+<h2 id="validate"><span class="num">3</span>Key Item to Validate</h2>
+<div class="warn"><h3>Insurance domain spend: $4K/day</h3><p style="margin:0">The sizing questions put the <strong>insurance domain at ~$4K/day (~$1.46M annualized)</strong>. Recent Snowflake consumption across the whole account is <strong>~$430–465K annualized</strong>.</p>
+<div class="cmp"><div><small>Stated insurance domain</small><b>~$4K/day</b><small>≈ $1.46M / yr</small></div><div><small>Recent Snowflake consumption</small><b>~$430–465K</b><small>annualized, all workloads</small></div><div><small>Difference</small><b>~3.1–3.4×</b></div></div>
+<p style="margin:0">Can you help us understand the difference? For example, does the figure include Redshift or other AWS costs, a peak period, or a different metric? Assumptions <strong>Q2 and Q6</strong> depend on this number.</p></div>
+
+<h2 id="assumptions"><span class="num">4</span>Working Assumptions</h2>
+<div class="toolbar" role="toolbar" aria-label="Edit controls"><button type="button" class="btn" id="btn-save">&#11015; Save / Download updated HTML</button><button type="button" class="btn secondary" id="btn-csv">Export CSV</button><button type="button" class="btn danger" id="btn-reset">Reset to original</button><span class="edcount" id="edit-count">0 edited</span><span class="status" id="save-status" aria-live="polite">No edits yet — original assumptions</span></div>
+<p class="hint">Click any <strong>Working Assumption</strong> or <strong>Basis</strong> cell to edit; choose <strong>Confidence</strong> from the dropdown. Edits auto-save in this browser. Use <strong>Save / Download</strong> to share a copy with your edits built in. Edited cells are marked <span class="chip">&#9998; edited</span>.</p>
+<div class="card"><div class="legend"><strong style="color:var(--head)">Confidence:</strong> <span class="badge b-high">High</span> <span class="badge b-med">Medium</span> <span class="badge b-medlow">Medium-Low</span> <span class="badge b-lowmed">Low-Medium</span> <span class="badge b-low">Low</span> &nbsp;— lower confidence means your input matters most.</div><div class="dist" id="conf-dist" role="img" aria-label="Confidence distribution"><span data-c="High" style="width:0.0%;background:#1e8e3e;display:none" title="High: 0"></span><span data-c="Medium" style="width:32.1%;background:#29B5E8;" title="Medium: 9"></span><span data-c="Medium-Low" style="width:32.1%;background:#e0a100;" title="Medium-Low: 9"></span><span data-c="Low-Medium" style="width:28.6%;background:#ef7d1a;" title="Low-Medium: 8"></span><span data-c="Low" style="width:7.1%;background:#d93025;" title="Low: 2"></span></div><div class="legend">High: <strong data-cnt="High">0</strong> &middot; Medium: <strong data-cnt="Medium">9</strong> &middot; Medium-Low: <strong data-cnt="Medium-Low">9</strong> &middot; Low-Medium: <strong data-cnt="Low-Medium">8</strong> &middot; Low: <strong data-cnt="Low">2</strong> &middot; Total: <strong>28</strong> questions</div></div>
+
+<h3>Workload Volume &amp; Data Sizing</h3><div class="table-wrap"><table><thead><tr><th>#</th><th>Question</th><th>Working Assumption</th><th>Confidence</th><th>Basis</th></tr></thead><tbody>
+<tr data-q="1" data-cat="Workload Volume &amp; Data Sizing"><td class="n">1</td><td class="q">Per domain, current data volume (rows/TB) and daily ingest rate?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 1">Insurance ~5–15 TB (claims, policies, quotes). All 18+ domains ~50–150 TB. Daily ingest ~50–200 GB for large domains (insurance, membership), 5–20 GB for smaller ones. With truncate-and-load, daily "ingest" is a full table rewrite; incremental deltas are likely 1–5% of that.</td><td class="c"><select class="conf badge b-med" data-field="confidence" aria-label="Confidence for question 1"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 1">Multi-year partitioned Glue catalog tables; 17M+ member scale.</td></tr>
+<tr data-q="2" data-cat="Workload Volume &amp; Data Sizing"><td class="n">2</td><td class="q">Insurance domain (~$4K/day) query concurrency and peak user count?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 2">~30–60 concurrent queries at peak; 50–100 peak active users. $4K/day ≈ 1,300–2,000 credits/day.</td><td class="c"><select class="conf badge b-lowmed" data-field="confidence" aria-label="Confidence for question 2"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium" selected>Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 2">Depends on the $4K/day figure (see section 3).</td></tr>
+<tr data-q="3" data-cat="Workload Volume &amp; Data Sizing"><td class="n">3</td><td class="q">Concurrent users per domain at peak; mix of BI vs ETL vs DS?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 3">Insurance 50–100; other domains 10–30 each. Mix ~55% scheduled ETL, ~35% ad-hoc BI, ~10% DS/ML.</td><td class="c"><select class="conf badge b-medlow" data-field="confidence" aria-label="Confidence for question 3"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low" selected>Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 3">ETL-heavy patterns (dynamic tables, tasks); growing AI/notebook use.</td></tr>
+<tr data-q="4" data-cat="Workload Volume &amp; Data Sizing"><td class="n">4</td><td class="q">Retention policy per domain?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 4">Insurance 7–10 yrs (regulatory); Finance/billing 7 yrs; Membership/Roadside 3–5 yrs; operational 1–3 yrs rolling.</td><td class="c"><select class="conf badge b-med" data-field="confidence" aria-label="Confidence for question 4"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 4">Typical insurance regulatory retention norms.</td></tr>
+</tbody></table></div>
+
+<h3>Cost Baseline &amp; Comparison</h3><div class="table-wrap"><table><thead><tr><th>#</th><th>Question</th><th>Working Assumption</th><th>Confidence</th><th>Basis</th></tr></thead><tbody>
+<tr data-q="5" data-cat="Cost Baseline &amp; Comparison"><td class="n">5</td><td class="q">Total Redshift spend (compute + storage + transfer)?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 5">~$600K–$1.2M/yr.</td><td class="c"><select class="conf badge b-lowmed" data-field="confidence" aria-label="Confidence for question 5"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium" selected>Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 5">Redshift covers the 16–18 domains not yet migrated.</td></tr>
+<tr data-q="6" data-cat="Cost Baseline &amp; Comparison"><td class="n">6</td><td class="q">Insurance warehouses: count / size / auto-suspend?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 6">4–6 warehouses: 1–2 ETL (M–L), 1 BI (M–XL), 1 DS (S–M), 1 admin (XS–S). Auto-suspend likely 5–10 min; tuning to 60s and right-sizing could reduce cost.</td><td class="c"><select class="conf badge b-medlow" data-field="confidence" aria-label="Confidence for question 6"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low" selected>Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 6">Inferred from workload mix; partly relies on the $4K/day figure.</td></tr>
+<tr data-q="7" data-cat="Cost Baseline &amp; Comparison"><td class="n">7</td><td class="q">Share of Redshift cost duplicated by parallel pipelines?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 7">~20–40% during validation windows.</td><td class="c"><select class="conf badge b-lowmed" data-field="confidence" aria-label="Confidence for question 7"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium" selected>Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 7">Typical dual-run overhead in domain-by-domain migrations.</td></tr>
+</tbody></table></div>
+
+<h3>Migration Sequencing &amp; Timeline</h3><div class="table-wrap"><table><thead><tr><th>#</th><th>Question</th><th>Working Assumption</th><th>Confidence</th><th>Basis</th></tr></thead><tbody>
+<tr data-q="8" data-cat="Migration Sequencing &amp; Timeline"><td class="n">8</td><td class="q">Migration order and go-live quarters for remaining 16–18 domains?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 8"><strong>Phase 1 (Q1–Q2 2027):</strong> analytics domains next to insurance (claims, underwriting). <strong>Phase 2 (Q3–Q4 2027):</strong> membership, roadside, travel. <strong>Phase 3 (2028):</strong> back office (Finance/HR/Oracle Fusion), MDM, smaller ops domains. Pace ~2–3 domains/quarter.</td><td class="c"><select class="conf badge b-low" data-field="confidence" aria-label="Confidence for question 8"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low" selected>Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 8">Extrapolated from current migration pace.</td></tr>
+<tr data-q="9" data-cat="Migration Sequencing &amp; Timeline"><td class="n">9</td><td class="q">Cut over or run in parallel? How long?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 9">Parallel run of 1–3 months per domain, then Redshift cutover.</td><td class="c"><select class="conf badge b-med" data-field="confidence" aria-label="Confidence for question 9"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 9">Common practice for regulated workloads.</td></tr>
+<tr data-q="10" data-cat="Migration Sequencing &amp; Timeline"><td class="n">10</td><td class="q">Oracle Fusion and Reltio MDM in same timeline?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 10">Reltio integration is already underway; Oracle Fusion likely in Phase 3.</td><td class="c"><select class="conf badge b-med" data-field="confidence" aria-label="Confidence for question 10"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 10">Current Reltio PrivateLink work.</td></tr>
+</tbody></table></div>
+
+<h3>Workload Expansion</h3><div class="table-wrap"><table><thead><tr><th>#</th><th>Question</th><th>Working Assumption</th><th>Confidence</th><th>Basis</th></tr></thead><tbody>
+<tr data-q="11" data-cat="Workload Expansion"><td class="n">11</td><td class="q">Incremental / event-driven event volume and latency?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 11">~5–20M events/day; under 15 min latency for claims/roadside operations, hourly for analytics. Candidate tech: Snowpipe Streaming, Dynamic Tables, Openflow.</td><td class="c"><select class="conf badge b-medlow" data-field="confidence" aria-label="Confidence for question 11"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low" selected>Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 11">Current Openflow and Dynamic Tables use.</td></tr>
+<tr data-q="12" data-cat="Workload Expansion"><td class="n">12</td><td class="q">AI architecture: model types and volumes?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 12">LLM: document processing, claims triage, member service agents. ML scoring: fraud/SIU, risk, claims severity. Feature engineering: segmentation, churn. Training sets 1–10 TB; inference batches in the 100s of GB.</td><td class="c"><select class="conf badge b-med" data-field="confidence" aria-label="Confidence for question 12"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 12">Cortex AI enablement, agent observability, Claims SIU portal POC.</td></tr>
+<tr data-q="13" data-cat="Workload Expansion"><td class="n">13</td><td class="q">Salesforce / Genesys / Guidewire zero-copy sharing query frequency?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 13">Guidewire hourly–daily (near-real-time for ops dashboards); Salesforce daily; Genesys hourly. ~500–2,000 queries/day across teams.</td><td class="c"><select class="conf badge b-lowmed" data-field="confidence" aria-label="Confidence for question 13"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium" selected>Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 13">Guidewire data present in the lake; others assumed.</td></tr>
+</tbody></table></div>
+
+<h3>User Growth &amp; Governance</h3><div class="table-wrap"><table><thead><tr><th>#</th><th>Question</th><th>Working Assumption</th><th>Confidence</th><th>Basis</th></tr></thead><tbody>
+<tr data-q="14" data-cat="User Growth &amp; Governance"><td class="n">14</td><td class="q">Total Snowflake users today and projected growth?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 14">Today ~75–150 active; 400–700 at full migration.</td><td class="c"><select class="conf badge b-med" data-field="confidence" aria-label="Confidence for question 14"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 14">SCIM / AD identity integration in place.</td></tr>
+<tr data-q="15" data-cat="User Growth &amp; Governance"><td class="n">15</td><td class="q">Heavy vs light users?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 15">Today ~35% heavy / 65% light; at scale ~20% / 80%.</td><td class="c"><select class="conf badge b-med" data-field="confidence" aria-label="Confidence for question 15"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 15">Typical pattern as BI consumers onboard.</td></tr>
+</tbody></table></div>
+
+<h3 id="additional" style="font-size:18px;margin-top:30px">Additional Questions from Recent Meetings</h3><p class="hint" style="margin-top:0">Raised in recent working sessions; these refine the model beyond the original 15 questions.</p>
+<h3>Cost Baseline &amp; Comparison (cont.)</h3><div class="table-wrap"><table><thead><tr><th>#</th><th>Question</th><th>Working Assumption</th><th>Confidence</th><th>Basis</th></tr></thead><tbody>
+<tr data-q="16" data-cat="Cost Baseline &amp; Comparison (cont.)"><td class="n">16</td><td class="q">Redshift provisioned cluster: node type/count, reserved vs on-demand, and is ~$16–18K/month the full Redshift bill?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 16">~$16–18K/month (~$190–215K/yr) reflects the provisioned cluster serving insurance-related workloads; other domains may run on additional clusters or Serverless. Storage, snapshots and data transfer likely billed separately.</td><td class="c"><select class="conf badge b-medlow" data-field="confidence" aria-label="Confidence for question 16"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low" selected>Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 16">Recent business review discussion of Redshift cluster cost; compare with Q5.</td></tr>
+<tr data-q="17" data-cat="Cost Baseline &amp; Comparison (cont.)"><td class="n">17</td><td class="q">How should cost be allocated and forecast per business unit / domain?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 17">No chargeback today. Target: warehouse-per-domain plus object tagging, budgets and resource monitors per business unit, with monthly forecast vs actual reporting.</td><td class="c"><select class="conf badge b-med" data-field="confidence" aria-label="Confidence for question 17"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 17">Recent business review: need for a cost visibility and forecasting framework.</td></tr>
+</tbody></table></div>
+<h3>Data Architecture &amp; Pipelines</h3><div class="table-wrap"><table><thead><tr><th>#</th><th>Question</th><th>Working Assumption</th><th>Confidence</th><th>Basis</th></tr></thead><tbody>
+<tr data-q="18" data-cat="Data Architecture &amp; Pipelines"><td class="n">18</td><td class="q">Which base and master (raw / conformed) layers still sit in Redshift, and how large are they vs. the data marts?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 18">Base and master layers for the 16–18 remaining domains are on Redshift, est. 2–3× the volume of the marts built on top of them.</td><td class="c"><select class="conf badge b-lowmed" data-field="confidence" aria-label="Confidence for question 18"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium" selected>Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 18">Recent business review: base and master layers found on Redshift, not just marts.</td></tr>
+<tr data-q="19" data-cat="Data Architecture &amp; Pipelines"><td class="n">19</td><td class="q">Which pipelines are truncate-and-load today, and which could move to incremental or event-driven?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 19">Most domains reload fully once a day. Moving the largest tables to incremental (streams/tasks, Dynamic Tables) could cut pipeline compute 40–70% and improve freshness.</td><td class="c"><select class="conf badge b-medlow" data-field="confidence" aria-label="Confidence for question 19"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low" selected>Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 19">Recent business review: daily truncate-and-load delivery.</td></tr>
+<tr data-q="20" data-cat="Data Architecture &amp; Pipelines"><td class="n">20</td><td class="q">How many pipelines currently run in both Redshift and Snowflake, and what are the criteria to retire the Redshift copy?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 20">Most migrated domains still have a parallel Redshift pipeline (two sources of truth). Retirement criteria likely: row/aggregate reconciliation, consumer sign-off, and 1–2 clean month-end closes.</td><td class="c"><select class="conf badge b-medlow" data-field="confidence" aria-label="Confidence for question 20"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low" selected>Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 20">Recent business review: duplicate pipelines and two sources of truth.</td></tr>
+<tr data-q="21" data-cat="Data Architecture &amp; Pipelines"><td class="n">21</td><td class="q">Is there a standard reference architecture / pipeline pattern to apply across domains?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 21">Not yet standardized per business unit. Target: one repeatable ingest → transform → serve pattern (e.g., Openflow / Snowpipe, Dynamic Tables or dbt, governed marts) reused for every domain.</td><td class="c"><select class="conf badge b-medlow" data-field="confidence" aria-label="Confidence for question 21"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low" selected>Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 21">Recent business review: need for a reference ("north star") architecture.</td></tr>
+<tr data-q="22" data-cat="Data Architecture &amp; Pipelines"><td class="n">22</td><td class="q">How many pipelines / tasks need monitoring and alerting, and what are the data delivery SLAs?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 22">Est. several hundred pipelines and tasks; daily data expected before business hours. Alerting on failures, late data and cost anomalies needed.</td><td class="c"><select class="conf badge b-medlow" data-field="confidence" aria-label="Confidence for question 22"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low" selected>Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 22">Recent business review: issues often reported by business users first.</td></tr>
+</tbody></table></div>
+<h3>Migration Scope &amp; Delivery</h3><div class="table-wrap"><table><thead><tr><th>#</th><th>Question</th><th>Working Assumption</th><th>Confidence</th><th>Basis</th></tr></thead><tbody>
+<tr data-q="23" data-cat="Migration Scope &amp; Delivery"><td class="n">23</td><td class="q">Claims domain on the legacy system (LBS): data volume, sources, and target migration timing?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 23">Claims is outside both Redshift and Snowflake today; est. multi-TB history. Likely sequenced after the insurance analytics domains.</td><td class="c"><select class="conf badge b-low" data-field="confidence" aria-label="Confidence for question 23"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low" selected>Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 23">Recent business review: claims still on legacy LBS.</td></tr>
+<tr data-q="24" data-cat="Migration Scope &amp; Delivery"><td class="n">24</td><td class="q">Given internal team bandwidth over the next three quarters, what share of the migration will partners or Snowflake deliver vs. your team?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 24">Est. 60–80% of build delivered by a partner / Snowflake engineering team (hands-on), with your team owning validation, cutover and run.</td><td class="c"><select class="conf badge b-lowmed" data-field="confidence" aria-label="Confidence for question 24"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium" selected>Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 24">Recent business review: limited internal capacity and preference for hands-on delivery.</td></tr>
+<tr data-q="25" data-cat="Migration Scope &amp; Delivery"><td class="n">25</td><td class="q">Per source (Guidewire, Salesforce, Genesys): data volume, and will they land as Iceberg tables, native tables or zero-copy shares?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 25">Guidewire largest (multi-TB); Salesforce and Genesys in the 100s of GB. Iceberg kept for the lake; zero-copy sharing where the source supports it.</td><td class="c"><select class="conf badge b-lowmed" data-field="confidence" aria-label="Confidence for question 25"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium" selected>Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 25">Recent business review: re-architecting Guidewire, Salesforce and Genesys pipelines; zero-copy and Iceberg.</td></tr>
+</tbody></table></div>
+<h3>Governance, Catalog &amp; Enablement</h3><div class="table-wrap"><table><thead><tr><th>#</th><th>Question</th><th>Working Assumption</th><th>Confidence</th><th>Basis</th></tr></thead><tbody>
+<tr data-q="26" data-cat="Governance, Catalog &amp; Enablement"><td class="n">26</td><td class="q">RBAC design: number of roles and users, and which users need download / export restrictions?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 26">Est. 50–150 roles in a domain-based hierarchy. Download restriction needed for most business (non-engineering) users, ideally applied by role.</td><td class="c"><select class="conf badge b-medlow" data-field="confidence" aria-label="Confidence for question 26"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low" selected>Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 26">Recent sessions on RBAC and restricting data download by role.</td></tr>
+<tr data-q="27" data-cat="Governance, Catalog &amp; Enablement"><td class="n">27</td><td class="q">Catalog and metadata: number of tables / assets, and plans to move beyond AWS Glue for AI-ready metadata?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 27">Est. thousands of tables, many without documented owners. Target: governed catalog with owners, descriptions and tags to support Cortex AI and semantic views.</td><td class="c"><select class="conf badge b-lowmed" data-field="confidence" aria-label="Confidence for question 27"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium" selected>Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 27">Recent business review: metadata and ownership gaps, Glue as catalog.</td></tr>
+<tr data-q="28" data-cat="Governance, Catalog &amp; Enablement"><td class="n">28</td><td class="q">How many engineers and analysts need Snowflake training or certification, and by when?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 28">Est. 20–40 engineers for training; a subset pursuing certification in the next 2–3 quarters.</td><td class="c"><select class="conf badge b-med" data-field="confidence" aria-label="Confidence for question 28"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 28">Recent sessions on training credits and certification.</td></tr>
+</tbody></table></div>
+<h2 id="next"><span class="num">5</span>Discussion Priorities <small style="font-weight:400;font-size:13px;color:var(--muted)">(biggest impact on the model)</small></h2><ol class="prio">
+<li><strong>Insurance domain spend ($4K/day)</strong>: confirm what it includes. Drives Q2 and Q6.</li>
+<li><strong>Redshift spend baseline</strong> (Q5): sets the cost comparison.</li>
+<li><strong>Domain migration timeline</strong> (Q8): sets the consumption ramp.</li>
+<li><strong>Incremental pipeline latency requirements</strong> (Q11): shapes the streaming and pipeline design.</li></ol>
+
+<h2 id="notes"><span class="num">6</span>Notes</h2>
+<div class="caveat">These are working assumptions for discussion, based on our understanding of your environment and typical industry patterns. They are <strong>not confirmed</strong> and should be replaced with your actual figures before the sizing model is finalized.</div>
+<footer><span>Prepared by Snowflake for the Automobile Club of Southern California</span><span>October 2026 &middot; Draft</span></footer></div>
+<script type="application/json" id="acsc-original">{"1": {"answer": "Insurance ~5–15 TB (claims, policies, quotes). All 18+ domains ~50–150 TB. Daily ingest ~50–200 GB for large domains (insurance, membership), 5–20 GB for smaller ones. With truncate-and-load, daily \"ingest\" is a full table rewrite; incremental deltas are likely 1–5% of that.", "confidence": "Medium", "rationale": "Multi-year partitioned Glue catalog tables; 17M+ member scale."}, "2": {"answer": "~30–60 concurrent queries at peak; 50–100 peak active users. $4K/day ≈ 1,300–2,000 credits/day.", "confidence": "Low-Medium", "rationale": "Depends on the $4K/day figure (see section 3)."}, "3": {"answer": "Insurance 50–100; other domains 10–30 each. Mix ~55% scheduled ETL, ~35% ad-hoc BI, ~10% DS/ML.", "confidence": "Medium-Low", "rationale": "ETL-heavy patterns (dynamic tables, tasks); growing AI/notebook use."}, "4": {"answer": "Insurance 7–10 yrs (regulatory); Finance/billing 7 yrs; Membership/Roadside 3–5 yrs; operational 1–3 yrs rolling.", "confidence": "Medium", "rationale": "Typical insurance regulatory retention norms."}, "5": {"answer": "~$600K–$1.2M/yr.", "confidence": "Low-Medium", "rationale": "Redshift covers the 16–18 domains not yet migrated."}, "6": {"answer": "4–6 warehouses: 1–2 ETL (M–L), 1 BI (M–XL), 1 DS (S–M), 1 admin (XS–S). Auto-suspend likely 5–10 min; tuning to 60s and right-sizing could reduce cost.", "confidence": "Medium-Low", "rationale": "Inferred from workload mix; partly relies on the $4K/day figure."}, "7": {"answer": "~20–40% during validation windows.", "confidence": "Low-Medium", "rationale": "Typical dual-run overhead in domain-by-domain migrations."}, "8": {"answer": "<strong>Phase 1 (Q1–Q2 2027):<\/strong> analytics domains next to insurance (claims, underwriting). <strong>Phase 2 (Q3–Q4 2027):<\/strong> membership, roadside, travel. <strong>Phase 3 (2028):<\/strong> back office (Finance/HR/Oracle Fusion), MDM, smaller ops domains. Pace ~2–3 domains/quarter.", "confidence": "Low", "rationale": "Extrapolated from current migration pace."}, "9": {"answer": "Parallel run of 1–3 months per domain, then Redshift cutover.", "confidence": "Medium", "rationale": "Common practice for regulated workloads."}, "10": {"answer": "Reltio integration is already underway; Oracle Fusion likely in Phase 3.", "confidence": "Medium", "rationale": "Current Reltio PrivateLink work."}, "11": {"answer": "~5–20M events/day; under 15 min latency for claims/roadside operations, hourly for analytics. Candidate tech: Snowpipe Streaming, Dynamic Tables, Openflow.", "confidence": "Medium-Low", "rationale": "Current Openflow and Dynamic Tables use."}, "12": {"answer": "LLM: document processing, claims triage, member service agents. ML scoring: fraud/SIU, risk, claims severity. Feature engineering: segmentation, churn. Training sets 1–10 TB; inference batches in the 100s of GB.", "confidence": "Medium", "rationale": "Cortex AI enablement, agent observability, Claims SIU portal POC."}, "13": {"answer": "Guidewire hourly–daily (near-real-time for ops dashboards); Salesforce daily; Genesys hourly. ~500–2,000 queries/day across teams.", "confidence": "Low-Medium", "rationale": "Guidewire data present in the lake; others assumed."}, "14": {"answer": "Today ~75–150 active; 400–700 at full migration.", "confidence": "Medium", "rationale": "SCIM / AD identity integration in place."}, "15": {"answer": "Today ~35% heavy / 65% light; at scale ~20% / 80%.", "confidence": "Medium", "rationale": "Typical pattern as BI consumers onboard."}, "16": {"answer": "~$16–18K/month (~$190–215K/yr) reflects the provisioned cluster serving insurance-related workloads; other domains may run on additional clusters or Serverless. Storage, snapshots and data transfer likely billed separately.", "confidence": "Medium-Low", "rationale": "Recent business review discussion of Redshift cluster cost; compare with Q5."}, "17": {"answer": "No chargeback today. Target: warehouse-per-domain plus object tagging, budgets and resource monitors per business unit, with monthly forecast vs actual reporting.", "confidence": "Medium", "rationale": "Recent business review: need for a cost visibility and forecasting framework."}, "18": {"answer": "Base and master layers for the 16–18 remaining domains are on Redshift, est. 2–3× the volume of the marts built on top of them.", "confidence": "Low-Medium", "rationale": "Recent business review: base and master layers found on Redshift, not just marts."}, "19": {"answer": "Most domains reload fully once a day. Moving the largest tables to incremental (streams/tasks, Dynamic Tables) could cut pipeline compute 40–70% and improve freshness.", "confidence": "Medium-Low", "rationale": "Recent business review: daily truncate-and-load delivery."}, "20": {"answer": "Most migrated domains still have a parallel Redshift pipeline (two sources of truth). Retirement criteria likely: row/aggregate reconciliation, consumer sign-off, and 1–2 clean month-end closes.", "confidence": "Medium-Low", "rationale": "Recent business review: duplicate pipelines and two sources of truth."}, "21": {"answer": "Not yet standardized per business unit. Target: one repeatable ingest → transform → serve pattern (e.g., Openflow / Snowpipe, Dynamic Tables or dbt, governed marts) reused for every domain.", "confidence": "Medium-Low", "rationale": "Recent business review: need for a reference (\"north star\") architecture."}, "22": {"answer": "Est. several hundred pipelines and tasks; daily data expected before business hours. Alerting on failures, late data and cost anomalies needed.", "confidence": "Medium-Low", "rationale": "Recent business review: issues often reported by business users first."}, "23": {"answer": "Claims is outside both Redshift and Snowflake today; est. multi-TB history. Likely sequenced after the insurance analytics domains.", "confidence": "Low", "rationale": "Recent business review: claims still on legacy LBS."}, "24": {"answer": "Est. 60–80% of build delivered by a partner / Snowflake engineering team (hands-on), with your team owning validation, cutover and run.", "confidence": "Low-Medium", "rationale": "Recent business review: limited internal capacity and preference for hands-on delivery."}, "25": {"answer": "Guidewire largest (multi-TB); Salesforce and Genesys in the 100s of GB. Iceberg kept for the lake; zero-copy sharing where the source supports it.", "confidence": "Low-Medium", "rationale": "Recent business review: re-architecting Guidewire, Salesforce and Genesys pipelines; zero-copy and Iceberg."}, "26": {"answer": "Est. 50–150 roles in a domain-based hierarchy. Download restriction needed for most business (non-engineering) users, ideally applied by role.", "confidence": "Medium-Low", "rationale": "Recent sessions on RBAC and restricting data download by role."}, "27": {"answer": "Est. thousands of tables, many without documented owners. Target: governed catalog with owners, descriptions and tags to support Cortex AI and semantic views.", "confidence": "Low-Medium", "rationale": "Recent business review: metadata and ownership gaps, Glue as catalog."}, "28": {"answer": "Est. 20–40 engineers for training; a subset pursuing certification in the next 2–3 quarters.", "confidence": "Medium", "rationale": "Recent sessions on training credits and certification."}}</script>
+<script type="application/json" id="acsc-state">{"savedAt": null, "items": {}}</script>
+<script>
+(function () {
+  'use strict';
+  var ORDER = ['High', 'Medium', 'Medium-Low', 'Low-Medium', 'Low'];
+  var CLS = { 'High': 'b-high', 'Medium': 'b-med', 'Medium-Low': 'b-medlow', 'Low-Medium': 'b-lowmed', 'Low': 'b-low' };
+  var KEY = 'acsc-sizing-working-assumptions-v1';
+  var ORIG = JSON.parse(document.getElementById('acsc-original').textContent);
+  var stateEl = document.getElementById('acsc-state');
+  var baked = JSON.parse(stateEl.textContent || '{}');
+  var rows = Array.prototype.slice.call(document.querySelectorAll('tr[data-q]'));
+  var statusEl = document.getElementById('save-status');
+  var countEl = document.getElementById('edit-count');
+  var storageOK = true, lastSaved = null, timer = null;
+
+  function lsGet() { try { return JSON.parse(window.localStorage.getItem(KEY) || 'null'); } catch (e) { storageOK = false; return null; } }
+  function lsSet(v) { try { window.localStorage.setItem(KEY, JSON.stringify(v)); return true; } catch (e) { storageOK = false; return false; } }
+
+  // Allow only simple inline formatting from contenteditable / stored state.
+  var ALLOWED = { STRONG: 1, B: 1, EM: 1, I: 1, BR: 1 };
+  function sanitize(markup) {
+    var t = document.createElement('template');
+    t.innerHTML = markup == null ? '' : String(markup);
+    var out = document.createElement('div');
+    (function walk(srcNode, dst) {
+      Array.prototype.forEach.call(srcNode.childNodes, function (n) {
+        if (n.nodeType === 3) { dst.appendChild(document.createTextNode(n.nodeValue)); }
+        else if (n.nodeType === 1) {
+          if (ALLOWED[n.tagName]) { var e = document.createElement(n.tagName.toLowerCase()); dst.appendChild(e); walk(n, e); }
+          else if (n.tagName !== 'SCRIPT' && n.tagName !== 'STYLE') {
+            if ((n.tagName === 'DIV' || n.tagName === 'P') && dst.childNodes.length) dst.appendChild(document.createElement('br'));
+            walk(n, dst);
+          }
+        }
+      });
+    })(t.content, out);
+    return out.innerHTML.replace(/(<br>\s*)+$/, '').trim();
+  }
+  function norm(s) { return sanitize(s).replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function plain(s) { var d = document.createElement('div'); d.innerHTML = sanitize(s).replace(/<br>/g, '\n'); return (d.textContent || '').trim(); }
+
+  function cell(row, f) { return row.querySelector('[data-field="' + f + '"]'); }
+  function readRow(row) {
+    return { answer: sanitize(cell(row, 'answer').innerHTML), confidence: cell(row, 'confidence').value, rationale: sanitize(cell(row, 'rationale').innerHTML) };
+  }
+  function setConf(sel, v) {
+    if (ORDER.indexOf(v) < 0) return;
+    sel.value = v;
+    sel.className = 'conf badge ' + CLS[v];
+    Array.prototype.forEach.call(sel.options, function (o) { if (o.value === v) o.setAttribute('selected', ''); else o.removeAttribute('selected'); });
+  }
+  function applyRow(row, item) {
+    if (!item) return;
+    if (typeof item.answer === 'string') cell(row, 'answer').innerHTML = sanitize(item.answer);
+    if (typeof item.rationale === 'string') cell(row, 'rationale').innerHTML = sanitize(item.rationale);
+    if (item.confidence) setConf(cell(row, 'confidence'), item.confidence);
+  }
+  function collect() { var o = {}; rows.forEach(function (r) { o[r.getAttribute('data-q')] = readRow(r); }); return o; }
+
+  function refresh() {
+    var edited = 0, counts = {};
+    ORDER.forEach(function (c) { counts[c] = 0; });
+    rows.forEach(function (r) {
+      var q = r.getAttribute('data-q'), cur = readRow(r), o = ORIG[q], rowEdited = false;
+      counts[cur.confidence] = (counts[cur.confidence] || 0) + 1;
+      ['answer', 'rationale'].forEach(function (f) {
+        var ch = norm(cur[f]) !== norm(o[f]); cell(r, f).classList.toggle('edited', ch); if (ch) rowEdited = true;
+      });
+      var cch = cur.confidence !== o.confidence;
+      cell(r, 'confidence').parentNode.classList.toggle('edited', cch); if (cch) rowEdited = true;
+      if (rowEdited) edited++;
+    });
+    countEl.textContent = edited + (edited === 1 ? ' question edited' : ' questions edited');
+    var total = rows.length;
+    Array.prototype.forEach.call(document.querySelectorAll('#conf-dist span[data-c]'), function (s) {
+      var c = s.getAttribute('data-c'), n = counts[c] || 0;
+      s.style.width = (n / total * 100).toFixed(1) + '%';
+      s.style.display = n ? '' : 'none';
+      s.title = c + ': ' + n;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-cnt]'), function (el) { el.textContent = counts[el.getAttribute('data-cnt')] || 0; });
+  }
+
+  function fmt(iso) { try { return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return iso; } }
+  function setStatus(prefix) {
+    var t = prefix || '';
+    if (lastSaved) t += (t ? ' · ' : '') + 'Last saved ' + fmt(lastSaved);
+    if (!storageOK) t += (t ? ' · ' : '') + 'Browser storage unavailable — use Save / Download to keep edits';
+    statusEl.textContent = t || 'No edits yet — original assumptions';
+  }
+
+  function saveNow(prefix) {
+    timer = null;
+    var s = { savedAt: new Date().toISOString(), items: collect() };
+    lastSaved = s.savedAt;
+    var ok = lsSet(s);
+    setStatus(prefix || (ok ? 'Auto-saved in this browser' : ''));
+    return s;
+  }
+  function schedule() { refresh(); statusEl.textContent = 'Editing…'; if (timer) clearTimeout(timer); timer = setTimeout(function () { saveNow(); }, 700); }
+
+  function download(name, text, type) {
+    var blob = new Blob([text], { type: type });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name; a.style.display = 'none';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+  function stamp() { var d = new Date(), z = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + '_' + z(d.getHours()) + z(d.getMinutes()); }
+
+  // ---- initial load: baked-in state, then newer browser-saved edits ----
+  var state = baked, from = 'file', ls = lsGet();
+  if (ls && ls.items && ls.savedAt && (!baked.savedAt || ls.savedAt > baked.savedAt)) { state = ls; from = 'browser'; }
+  rows.forEach(function (r) { applyRow(r, state.items && state.items[r.getAttribute('data-q')]); });
+  lastSaved = state.savedAt || null;
+  refresh();
+  setStatus(lastSaved ? (from === 'browser' ? 'Restored edits saved in this browser' : 'Edits included in this file') : '');
+
+  // ---- editing events ----
+  rows.forEach(function (r) {
+    ['answer', 'rationale'].forEach(function (f) {
+      var el = cell(r, f);
+      el.addEventListener('input', schedule);
+      el.addEventListener('blur', function () { var clean = sanitize(el.innerHTML); if (clean !== el.innerHTML) el.innerHTML = clean; });
+      el.addEventListener('paste', function (e) {
+        e.preventDefault();
+        var text = (e.clipboardData || window.clipboardData).getData('text/plain') || '';
+        var sel = window.getSelection(); if (!sel.rangeCount) return;
+        var range = sel.getRangeAt(0); range.deleteContents();
+        var node = document.createTextNode(text); range.insertNode(node);
+        range.setStartAfter(node); range.collapse(true); sel.removeAllRanges(); sel.addRange(range);
+        schedule();
+      });
+    });
+    var s = cell(r, 'confidence');
+    s.addEventListener('change', function () { setConf(s, s.value); refresh(); saveNow(); });
+  });
+  window.addEventListener('beforeunload', function () { if (timer) { clearTimeout(timer); saveNow(); } });
+
+  // ---- Save / Download updated HTML ----
+  document.getElementById('btn-save').addEventListener('click', function () {
+    if (timer) clearTimeout(timer);
+    rows.forEach(function (r) {
+      ['answer', 'rationale'].forEach(function (f) { var el = cell(r, f); el.innerHTML = sanitize(el.innerHTML); });
+      var s = cell(r, 'confidence'); setConf(s, s.value);
+    });
+    refresh();
+    var st = saveNow('Downloaded updated copy');
+    stateEl.textContent = JSON.stringify(st).replace(/</g, '\\u003c');
+    var active = document.activeElement; if (active && active.blur) active.blur();
+    var out = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    download('ACSC_Sizing_Model_Working_Assumptions_' + stamp() + '.html', out, 'text/html;charset=utf-8');
+  });
+
+  // ---- Export CSV ----
+  document.getElementById('btn-csv').addEventListener('click', function () {
+    function q(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }
+    var lines = [['Category', '#', 'Question', 'Working Assumption', 'Confidence', 'Basis', 'Edited'].map(q).join(',')];
+    rows.forEach(function (r) {
+      var n = r.getAttribute('data-q'), cur = readRow(r), o = ORIG[n];
+      var ed = norm(cur.answer) !== norm(o.answer) || norm(cur.rationale) !== norm(o.rationale) || cur.confidence !== o.confidence;
+      lines.push([r.getAttribute('data-cat'), n, r.querySelector('td.q').textContent.trim(), plain(cur.answer), cur.confidence, plain(cur.rationale), ed ? 'Yes' : 'No'].map(q).join(','));
+    });
+    download('ACSC_Sizing_Model_Working_Assumptions_' + stamp() + '.csv', '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+    setStatus('Exported CSV');
+  });
+
+  // ---- Reset to original (two-click confirm) ----
+  var resetBtn = document.getElementById('btn-reset'), armTimer = null;
+  resetBtn.addEventListener('click', function () {
+    if (!resetBtn.classList.contains('armed')) {
+      resetBtn.classList.add('armed'); resetBtn.textContent = 'Click again to confirm reset';
+      armTimer = setTimeout(function () { resetBtn.classList.remove('armed'); resetBtn.textContent = 'Reset to original'; }, 4000);
+      return;
+    }
+    clearTimeout(armTimer); resetBtn.classList.remove('armed'); resetBtn.textContent = 'Reset to original';
+    if (timer) clearTimeout(timer);
+    rows.forEach(function (r) { applyRow(r, ORIG[r.getAttribute('data-q')]); });
+    refresh();
+    saveNow('Reset to original assumptions');
+  });
+})();
+</script></body></html>

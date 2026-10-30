@@ -1,0 +1,368 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="snowflake-source" content="cortex-agent-authored"/>
+<title>EWS – Snowflake Sizing Model: Working Assumptions</title>
+<script type="application/json" id="snowflake-report-metadata">{
+ "generated": "2026-10-30",
+ "intent": "Customer-facing sizing working assumptions for Early Warning Services",
+ "editable": {
+  "fields": [
+   "answer",
+   "confidence",
+   "rationale"
+  ],
+  "stateBlock": "ews-state",
+  "originalBlock": "ews-original"
+ },
+ "sections": [
+  {
+   "id": "purpose",
+   "title": "Purpose"
+  },
+  {
+   "id": "environment",
+   "title": "Current Environment"
+  },
+  {
+   "id": "validate",
+   "title": "Key Item to Validate"
+  },
+  {
+   "id": "assumptions",
+   "title": "Working Assumptions"
+  },
+  {
+   "id": "next",
+   "title": "Discussion Priorities"
+  },
+  {
+   "id": "notes",
+   "title": "Notes"
+  }
+ ]
+}</script>
+<style>
+:root{color-scheme:light dark;--sf:#29B5E8;--navy:#11567F;
+ --bg:light-dark(#f5f8fb,#0b1620);--card:light-dark(#ffffff,#122433);--text:light-dark(#1f2937,#e5e7eb);
+ --muted:light-dark(#5b6b7b,#9fb3c4);--line:light-dark(#dde5ec,#24384a);--head:light-dark(#11567F,#7fd3f2);}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;line-height:1.5;font-size:15px}
+.wrap{max-width:1100px;width:100%;margin:0 auto;padding:clamp(14px,3vw,28px)}
+header.hero{background:linear-gradient(135deg,#11567F 0%,#1a7fb3 55%,#29B5E8 100%);color:#fff;border-radius:16px;padding:clamp(20px,4vw,36px);margin-bottom:22px;position:relative;overflow:hidden}
+header.hero svg.flake{position:absolute;right:-20px;top:-20px;width:180px;height:180px;opacity:.15}
+.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.12em;opacity:.9;font-weight:600}
+h1{margin:8px 0 10px;font-size:clamp(22px,3.6vw,32px);line-height:1.2}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;opacity:.95}
+.meta span{background:rgba(255,255,255,.15);padding:4px 10px;border-radius:999px}
+h2{color:var(--head);font-size:clamp(18px,2.6vw,22px);margin:30px 0 12px;padding-bottom:6px;border-bottom:3px solid var(--sf);display:flex;align-items:center;gap:10px}
+h2 .num{background:var(--sf);color:#fff;border-radius:8px;font-size:13px;padding:2px 9px}
+h3{color:var(--head);font-size:16px;margin:22px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:clamp(14px,2.5vw,20px)}
+.table-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{background:var(--navy);color:#fff;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+tr:last-child td{border-bottom:none}
+tbody tr:nth-child(even) td{background:light-dark(#f8fbfd,#0f1e2b)}
+table.kv{min-width:0}
+table.kv td:first-child{font-weight:700;color:var(--head);width:190px}
+td.n{font-weight:800;color:var(--sf);width:40px;text-align:center}
+td.q{font-weight:600;width:26%}
+td.r{color:var(--muted);font-size:13.5px;width:22%}
+td.c{white-space:nowrap;width:110px}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;color:#fff;white-space:nowrap}
+.b-high{background:#1e8e3e}.b-med{background:#29B5E8}.b-medlow{background:#e0a100;color:#1f2937}
+.b-lowmed{background:#ef7d1a}.b-low{background:#d93025}
+.legend{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:13px;color:var(--muted);margin:6px 0 10px}
+.warn{background:light-dark(#fff7e6,#2b2110);border:2px solid #ef7d1a;border-left:8px solid #ef7d1a;border-radius:12px;padding:clamp(14px,2.5vw,20px)}
+.warn h3{margin:0 0 6px;color:light-dark(#9a4a00,#ffb366)}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:12px 0}
+.cmp div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
+.cmp b{display:block;font-size:22px;color:var(--head)}
+.cmp small{color:var(--muted)}
+ol.prio{counter-reset:p;list-style:none;padding:0;margin:0;display:grid;gap:10px}
+ol.prio li{counter-increment:p;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px 12px 56px;position:relative}
+ol.prio li:before{content:counter(p);position:absolute;left:14px;top:12px;width:30px;height:30px;border-radius:50%;background:var(--sf);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+.caveat{border-left:5px solid var(--navy);background:light-dark(#eef5fa,#102738);padding:14px 16px;border-radius:8px}
+footer{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+.toc a{font-size:13px;text-decoration:none;color:var(--head);background:var(--card);border:1px solid var(--line);padding:5px 11px;border-radius:999px}
+@media print{header.hero{break-inside:avoid}table{min-width:0}}
+.dist{display:flex;height:14px;border-radius:999px;overflow:hidden;margin:8px 0 4px;border:1px solid var(--line)}
+.dist span{display:block;height:100%}
+th{position:sticky;top:0}
+.toolbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--sf);border-radius:10px;padding:10px 12px;margin:12px 0 6px;box-shadow:0 2px 8px rgba(17,86,127,.12)}
+.btn{appearance:none;border:1px solid var(--navy);background:var(--navy);color:#fff;font:inherit;font-size:13px;font-weight:700;padding:7px 12px;border-radius:8px;cursor:pointer;line-height:1.2}
+.btn:hover{filter:brightness(1.12)}
+.btn.secondary{background:transparent;color:var(--head);border-color:var(--sf)}
+.btn.danger{background:transparent;color:#d93025;border-color:#d93025}
+.btn.danger.armed{background:#d93025;color:#fff}
+.edcount{font-size:12.5px;font-weight:700;color:light-dark(#9a4a00,#ffb366)}
+.status{font-size:12.5px;color:var(--muted);margin-left:auto}
+.hint{font-size:12.5px;color:var(--muted);margin:0 0 6px}
+.hint .chip{display:inline-block;padding:0 6px;border-radius:4px;box-shadow:inset 4px 0 0 #ef7d1a;background:light-dark(#fff7e6,#2b2110);color:light-dark(#9a4a00,#ffb366);font-weight:700}
+td[contenteditable="true"]{cursor:text;outline:1px dashed transparent;outline-offset:-3px;transition:outline-color .15s,background .15s}
+td[contenteditable="true"]:hover{outline-color:var(--sf)}
+td[contenteditable="true"]:focus{outline:2px solid var(--sf);background:light-dark(#eef9fd,#0f2a3a)!important}
+td.edited{box-shadow:inset 4px 0 0 #ef7d1a;background:light-dark(#fff7e6,#2b2110)!important;position:relative}
+td.edited::after{content:"\270E edited";position:absolute;top:1px;right:5px;font-size:10px;font-weight:700;color:#ef7d1a;pointer-events:none}
+select.conf{appearance:none;-webkit-appearance:none;-moz-appearance:none;border:none;cursor:pointer;font:inherit;font-size:12px;font-weight:700;padding:4px 24px 4px 10px;border-radius:999px;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23ffffff'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 9px center!important}
+select.conf.b-medlow{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%231f2937'/%3E%3C/svg%3E")!important}
+select.conf:focus{outline:2px solid var(--navy);outline-offset:2px}
+select.conf option{background:#fff;color:#1f2937;font-weight:600}
+.dist span{transition:width .25s}
+@media print{.toolbar,.hint{display:none}td.edited::after{content:""}select.conf{background-image:none!important;padding-right:10px}}
+</style></head><body><div class="wrap">
+<header class="hero"><svg class="flake" viewBox="0 0 100 100" aria-hidden="true"><g stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none">
+<line x1="50" y1="8" x2="50" y2="92"/><line x1="13.6" y1="29" x2="86.4" y2="71"/><line x1="13.6" y1="71" x2="86.4" y2="29"/>
+<polyline points="40,16 50,26 60,16"/><polyline points="40,84 50,74 60,84"/></g></svg><div class="eyebrow">Snowflake Sizing Model &middot; Working Session</div><h1>Early Warning Services – Sizing Model: Working Assumptions</h1><div class="meta"><span>Prepared by Snowflake for EWS</span><span>October 2026</span><span>Draft for joint validation</span></div></header>
+<nav class="toc"><a href="#purpose">1 · Purpose</a><a href="#environment">2 · Current Environment</a><a href="#validate">3 · Key Item to Validate</a><a href="#assumptions">4 · Working Assumptions</a><a href="#additional">4b · Additional Questions</a><a href="#next">5 · Discussion Priorities</a><a href="#notes">6 · Notes</a></nav>
+<h2 id="purpose"><span class="num">1</span>Purpose</h2>
+<div class="card">To build an accurate sizing model for the Early Warning data platform on Snowflake, we've drafted <strong>working assumptions</strong> for each sizing question, based largely on the demand plan your team shared and our recent working sessions. These are starting points only. Please confirm, correct, or replace each one so the final model reflects your actual workloads, growth, and timeline.</div>
+<h2 id="environment"><span class="num">2</span>Current Environment <small style="font-weight:400;font-size:13px;color:var(--muted)">(our understanding)</small></h2>
+<div class="table-wrap"><table class="kv"><tbody>
+<tr><td>Business units in scope</td><td>Certos (DI) first; Zelle potentially in Year 1; Paze to follow</td></tr><tr><td>Current platforms</td><td>Cloudera / Hadoop (HDFS, Hive feature store, HBase, SOLR), Kafka, Aerospike, MS SQL metrics DB; SFTP / Sterling file intake; Amazon Redshift (Paze); Oracle and on-premises databases supporting Certos analytics</td></tr><tr><td>Target architecture</td><td>AWS S3 + Iceberg lakehouse (Raw / Cleansed / Curated); Alation catalog; private connectivity; cross-region DR; 5 environments (Dev, QA, UAT, Pre-Prod, Prod)</td></tr><tr><td>Data scale</td><td>~200 TB in Year 1, growing 20–50% per year; 7-year regulatory retention</td></tr><tr><td>Evaluated to date</td><td>Iceberg with Dynamic Tables, batch ingestion, Openflow streaming, concurrency, and feature store use cases</td></tr>
+</tbody></table></div>
+<h2 id="validate"><span class="num">3</span>Key Item to Validate</h2>
+<div class="warn"><h3>Batch ingest volume: ~3 TB/month vs. ~16 GB/month</h3><p style="margin:0">The demand plan lists <strong>~3 TB/month</strong> of batch input at go-live, and separately <strong>4,000 files/month × ~4 MB</strong> for full reloads (marked "needs validation").</p>
+<div class="cmp"><div><small>Stated monthly batch input</small><b>~3 TB</b><small>≈ 100 GB / day</small></div><div><small>4,000 files × 4 MB</small><b>~16 GB</b><small>per month</small></div><div><small>Difference</small><b>~190×</b><small>between the two figures</small></div></div>
+<p style="margin:0">Can you help us reconcile these? For example, is the 4 MB an average per file while some feeds are much larger, or does 3 TB include history, backfills, or other sources? Assumptions <strong>Q9 and Q10</strong> depend on this number and drive pipeline compute.</p></div>
+<h2 id="assumptions"><span class="num">4</span>Working Assumptions</h2>
+<div class="toolbar" role="toolbar" aria-label="Edit controls"><button type="button" class="btn" id="btn-save">&#11015; Save / Download updated HTML</button><button type="button" class="btn secondary" id="btn-csv">Export CSV</button><button type="button" class="btn danger" id="btn-reset">Reset to original</button><span class="edcount" id="edit-count">0 edited</span><span class="status" id="save-status" aria-live="polite">No edits yet — original assumptions</span></div>
+<p class="hint">Click any <strong>Working Assumption</strong> or <strong>Basis</strong> cell to edit; choose <strong>Confidence</strong> from the dropdown. Edits auto-save in this browser. Use <strong>Save / Download</strong> to share a copy with your edits built in. Edited cells are marked <span class="chip">&#9998; edited</span>.</p>
+<div class="card"><div class="legend"><strong style="color:var(--head)">Confidence:</strong> <span class="badge b-high">High</span> <span class="badge b-med">Medium</span> <span class="badge b-medlow">Medium-Low</span> <span class="badge b-lowmed">Low-Medium</span> <span class="badge b-low">Low</span> &nbsp;— lower confidence means your input matters most.</div><div class="dist" id="conf-dist" role="img" aria-label="Confidence distribution"><span data-c="High" style="width:16.7%;background:#1e8e3e;" title="High: 5"></span><span data-c="Medium" style="width:43.3%;background:#29B5E8;" title="Medium: 13"></span><span data-c="Medium-Low" style="width:16.7%;background:#e0a100;" title="Medium-Low: 5"></span><span data-c="Low-Medium" style="width:10.0%;background:#ef7d1a;" title="Low-Medium: 3"></span><span data-c="Low" style="width:13.3%;background:#d93025;" title="Low: 4"></span></div><div class="legend">High: <strong data-cnt="High">5</strong> &middot; Medium: <strong data-cnt="Medium">13</strong> &middot; Medium-Low: <strong data-cnt="Medium-Low">5</strong> &middot; Low-Medium: <strong data-cnt="Low-Medium">3</strong> &middot; Low: <strong data-cnt="Low">4</strong> &middot; Total: <strong>30</strong> questions</div></div>
+
+<h3>Platform &amp; Environment</h3><div class="table-wrap"><table><thead><tr><th>#</th><th>Question</th><th>Working Assumption</th><th>Confidence</th><th>Basis</th></tr></thead><tbody>
+<tr data-q="1" data-cat="Platform &amp; Environment"><td class="n">1</td><td class="q">Which business units go live, and in what order?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 1">Certos first; Zelle potentially in Year 1. Paze (Redshift consolidation) and additional analytics use cases in later phases.</td><td class="c"><select class="conf badge b-med" data-field="confidence" aria-label="Confidence for question 1"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 1">Demand plan; recent working sessions.</td></tr>
+<tr data-q="2" data-cat="Platform &amp; Environment"><td class="n">2</td><td class="q">How many environments, and how are they isolated?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 2">5 environments: Dev, QA, UAT, Pre-Prod, Prod. Pre-Prod is a mirrored "shadow" of Prod for blue-green/canary releases, with new pipelines running ~2 weeks before promotion, so Pre-Prod is sized near Prod. Assume separate accounts (or separate private endpoints) for Prod and Pre-Prod; lower environments share an account at ~10–20% of Prod compute.</td><td class="c"><select class="conf badge b-med" data-field="confidence" aria-label="Confidence for question 2"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 2">Demand plan; endpoint separation still open.</td></tr>
+<tr data-q="3" data-cat="Platform &amp; Environment"><td class="n">3</td><td class="q">Network / data-residency constraints?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 3">Private connectivity required (PrivateLink) for all environments; no public endpoints.</td><td class="c"><select class="conf badge b-high" data-field="confidence" aria-label="Confidence for question 3"><option value="High" selected>High</option><option value="Medium">Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 3">Demand plan.</td></tr>
+<tr data-q="4" data-cat="Platform &amp; Environment"><td class="n">4</td><td class="q">Iceberg-native requirement?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 4">Iceberg tables only for now. Catalog approach still being finalized; sizing assumes Snowflake compute over Iceberg storage in your cloud account.</td><td class="c"><select class="conf badge b-med" data-field="confidence" aria-label="Confidence for question 4"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 4">Demand plan; catalog decision in progress.</td></tr>
+<tr data-q="5" data-cat="Platform &amp; Environment"><td class="n">5</td><td class="q">Year-1 data volume and year-over-year growth?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 5">~200 TB in Year 1, growing 20–50% per year: ~240–300 TB in Year 2 and ~290–450 TB in Year 3.</td><td class="c"><select class="conf badge b-high" data-field="confidence" aria-label="Confidence for question 5"><option value="High" selected>High</option><option value="Medium">Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 5">Demand plan; Year 2–3 extrapolated.</td></tr>
+<tr data-q="6" data-cat="Platform &amp; Environment"><td class="n">6</td><td class="q">Share of Cloudera workload migrating in Year 1?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 6">~30% (initial planning assumption), with the remainder in Years 2–3.</td><td class="c"><select class="conf badge b-med" data-field="confidence" aria-label="Confidence for question 6"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 6">Demand plan.</td></tr>
+<tr data-q="7" data-cat="Platform &amp; Environment"><td class="n">7</td><td class="q">Region / DR posture?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 7">Cross-region replication across US East and US West; ~70% of workloads active-active, ~30% active-passive. Please confirm whether ~70% refers to the active-active DR share or to expected Prod/Pre-Prod utilization, and which workloads are Tier 0 (active-active) vs Tier 1/2 (active-passive).</td><td class="c"><select class="conf badge b-medlow" data-field="confidence" aria-label="Confidence for question 7"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low" selected>Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 7">Demand plan; which workloads fall in each group is not yet defined.</td></tr>
+<tr data-q="8" data-cat="Platform &amp; Environment"><td class="n">8</td><td class="q">Point-in-time recovery and retention?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 8">Point-in-time needs range from 90 days to 3–5 years; 7-year regulatory retention. Assume short Time Travel (1–7 days) plus Iceberg snapshots and archival tiers for longer windows.</td><td class="c"><select class="conf badge b-med" data-field="confidence" aria-label="Confidence for question 8"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 8">Demand plan; retention policy being confirmed.</td></tr>
+</tbody></table></div>
+<h3>Data Engineering – Batch</h3><div class="table-wrap"><table><thead><tr><th>#</th><th>Question</th><th>Working Assumption</th><th>Confidence</th><th>Basis</th></tr></thead><tbody>
+<tr data-q="9" data-cat="Data Engineering – Batch"><td class="n">9</td><td class="q">Production batch feeds and daily/monthly input volume?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 9">20 production feeds (~4,000 files total); ~3 TB/month (~100 GB/day) at go-live.</td><td class="c"><select class="conf badge b-med" data-field="confidence" aria-label="Confidence for question 9"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 9">Demand plan; see section 3.</td></tr>
+<tr data-q="10" data-cat="Data Engineering – Batch"><td class="n">10</td><td class="q">Incremental change rate and full reload / backfill frequency?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 10">Your demand plan shows <strong>~0.5% of rows per run</strong>; our 8/18 discussion noted <strong>~50% of data is inserts/updates/deletes</strong>. We have sized at 0.5% per run — please confirm which applies, as a 50% change rate would materially raise merge compute. Full reloads: 4,000/month × ~4 MB (needs validation). Periodic historical backfills during Cloudera migration.</td><td class="c"><select class="conf badge b-low" data-field="confidence" aria-label="Confidence for question 10"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low" selected>Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 10">Demand plan and 8/18 scoping discussion differ; needs confirmation.</td></tr>
+<tr data-q="11" data-cat="Data Engineering – Batch"><td class="n">11</td><td class="q">Completion SLA, formats, and data-quality requirements?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 11">10-minute completion SLA per batch; primarily fixed-width files; data-quality gating on every run; exactly-once processing with deduplication; ~0.05% quarantine/reject rate.</td><td class="c"><select class="conf badge b-high" data-field="confidence" aria-label="Confidence for question 11"><option value="High" selected>High</option><option value="Medium">Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 11">Demand plan.</td></tr>
+<tr data-q="12" data-cat="Data Engineering – Batch"><td class="n">12</td><td class="q">Batch inference pipelines per day?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 12">0 at go-live, growing to ~10 per day.</td><td class="c"><select class="conf badge b-med" data-field="confidence" aria-label="Confidence for question 12"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 12">Demand plan.</td></tr>
+</tbody></table></div>
+<h3>Streaming &amp; CDC</h3><div class="table-wrap"><table><thead><tr><th>#</th><th>Question</th><th>Working Assumption</th><th>Confidence</th><th>Basis</th></tr></thead><tbody>
+<tr data-q="13" data-cat="Streaming &amp; CDC"><td class="n">13</td><td class="q">Stream count and event rates (average, peak, burst, stress)?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 13">10 production streams; average 7.6 records/sec at ~10 KB; planning peak 200 records/sec; monthly burst of 2,000 records/sec for 30 minutes; stress scenario 10,000 records/sec × 10 KB. 24/7 operation.</td><td class="c"><select class="conf badge b-high" data-field="confidence" aria-label="Confidence for question 13"><option value="High" selected>High</option><option value="Medium">Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 13">Demand plan.</td></tr>
+<tr data-q="14" data-cat="Streaming &amp; CDC"><td class="n">14</td><td class="q">End-to-end freshness and online read requirements?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 14">~3-second freshness target to the gold layer; ~250 reads/sec to an online sink. Candidate pattern: Snowpipe Streaming / Openflow into Iceberg with Dynamic Tables; low-latency serving layer for online reads.</td><td class="c"><select class="conf badge b-medlow" data-field="confidence" aria-label="Confidence for question 14"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low" selected>Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 14">Demand plan; serving pattern to be confirmed.</td></tr>
+<tr data-q="15" data-cat="Streaming &amp; CDC"><td class="n">15</td><td class="q">CDC sources and change rate; raw retention?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 15">Kinesis-based CDC, growing from 1 to 10 sources at ~100 records/sec; long-term raw retention.</td><td class="c"><select class="conf badge b-med" data-field="confidence" aria-label="Confidence for question 15"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 15">Demand plan.</td></tr>
+</tbody></table></div>
+<h3>BI &amp; SQL Analytics</h3><div class="table-wrap"><table><thead><tr><th>#</th><th>Question</th><th>Working Assumption</th><th>Confidence</th><th>Basis</th></tr></thead><tbody>
+<tr data-q="16" data-cat="BI &amp; SQL Analytics"><td class="n">16</td><td class="q">Dashboards, user population, and peak concurrency?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 16">~175 dashboards across ~30 business units; ~500 active plus ~300 reporting users; ~10 concurrent at peak today, planned to double for scale. Please confirm whether 10 refers to concurrent queries or users; for 800 users we would typically plan 40–80 concurrent queries. The BI environment is designed for 20–30 concurrent users.</td><td class="c"><select class="conf badge b-medlow" data-field="confidence" aria-label="Confidence for question 16"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low" selected>Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 16">Demand plan; peak concurrency looks low for the user base.</td></tr>
+<tr data-q="17" data-cat="BI &amp; SQL Analytics"><td class="n">17</td><td class="q">Query patterns, latency target, and warehouse policy?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 17">~99% scheduled extracts / manual files today; 50 ms p99 warm-query target (aspirational); materialized serving tables acceptable; multi-cluster autoscaling; usage Mon–Fri 7am–7pm ET with ~8-second startup tolerated. BI tools: Tableau, Looker, Business Objects, Infoburst.</td><td class="c"><select class="conf badge b-med" data-field="confidence" aria-label="Confidence for question 17"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 17">Demand plan.</td></tr>
+<tr data-q="18" data-cat="BI &amp; SQL Analytics"><td class="n">18</td><td class="q">Datamarts and refresh cadence?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 18">~10 datamarts today, ~20 by year end; daily incremental refresh.</td><td class="c"><select class="conf badge b-high" data-field="confidence" aria-label="Confidence for question 18"><option value="High" selected>High</option><option value="Medium">Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 18">Demand plan.</td></tr>
+</tbody></table></div>
+<h3>Machine Learning</h3><div class="table-wrap"><table><thead><tr><th>#</th><th>Question</th><th>Working Assumption</th><th>Confidence</th><th>Basis</th></tr></thead><tbody>
+<tr data-q="19" data-cat="Machine Learning"><td class="n">19</td><td class="q">Feature engineering: feature tables, entities, and online lookup target?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 19">200 feature tables × 20 features; ~20K entities as the planning number; online lookups at 2,500 QPS with 5 ms p99; ~80% batch features today, moving toward 50/50 batch and streaming.</td><td class="c"><select class="conf badge b-med" data-field="confidence" aria-label="Confidence for question 19"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 19">Demand plan; entity count is a planning number.</td></tr>
+<tr data-q="20" data-cat="Machine Learning"><td class="n">20</td><td class="q">Offline training-set generation and rebuilds?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 20">~60 TB × 30 jobs per month; full feature rebuilds 2+ times per year. Feature engineering moves from ~80% batch to a 50/50 batch/streaming split over 2–3 years.</td><td class="c"><select class="conf badge b-med" data-field="confidence" aria-label="Confidence for question 20"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 20">Demand plan.</td></tr>
+<tr data-q="21" data-cat="Machine Learning"><td class="n">21</td><td class="q">Model training: models, cadence, data, compute, and DS usage?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 21">12 models in active development in Year 1; quarterly retraining minimum; ~300 TB training footprint; CPU only at go-live (GPU options and natural-language/LLM querying of interest for later phases); ~120 data science user-hours/day; 30+ experiments/month. Hyperparameter tuning not yet scoped (assume 1×–5× trials per run).</td><td class="c"><select class="conf badge b-med" data-field="confidence" aria-label="Confidence for question 21"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 21">Demand plan; tuning multiplier open.</td></tr>
+<tr data-q="22" data-cat="Machine Learning"><td class="n">22</td><td class="q">Restricted / FCRA workloads requiring dedicated isolation?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 22">~60% of data and workloads are FCRA-regulated. FCRA and non-FCRA data are structurally separated (separate tables or access boundaries), FCRA tags are preserved through lineage, and access is controlled via ABAC/RBAC. Assume a separate account or dedicated databases and warehouses for FCRA data.</td><td class="c"><select class="conf badge b-medlow" data-field="confidence" aria-label="Confidence for question 22"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low" selected>Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 22">Demand plan; isolation model to be confirmed.</td></tr>
+<tr data-q="23" data-cat="Machine Learning"><td class="n">23</td><td class="q">Legacy compute baseline (representative 30 days)?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 23">~1,367,252 vCore-hours and ~5,916,160 GB-hours of memory per 30 days. Please confirm which platforms and workloads this covers (Cloudera only, or all ML and batch) so we can map it to Snowflake credits.</td><td class="c"><select class="conf badge b-lowmed" data-field="confidence" aria-label="Confidence for question 23"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium" selected>Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 23">Demand plan; scope of the baseline unclear.</td></tr>
+</tbody></table></div>
+<h3 id="additional" style="font-size:18px;margin-top:30px">Additional Questions from Recent Meetings</h3><p class="hint" style="margin-top:0">Raised in recent working sessions; these extend the model beyond the demand plan.</p><h3>Additional Scope</h3><div class="table-wrap"><table><thead><tr><th>#</th><th>Question</th><th>Working Assumption</th><th>Confidence</th><th>Basis</th></tr></thead><tbody>
+<tr data-q="24" data-cat="Additional Scope"><td class="n">24</td><td class="q">Paze Redshift: data volume, workloads, and consolidation timing?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 24">~$100K/yr Redshift spend today; est. low tens of TB. Assume consolidation in Year 1–2 after Certos go-live.</td><td class="c"><select class="conf badge b-lowmed" data-field="confidence" aria-label="Confidence for question 24"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium" selected>Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 24">Recent discussion of Redshift on the Paze side.</td></tr>
+<tr data-q="25" data-cat="Additional Scope"><td class="n">25</td><td class="q">Certos analytics databases (Oracle / on-premises): count, volume, and timing?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 25">Not yet quantified. Assume a handful of databases, single-digit TB, migrated alongside the Certos go-live.</td><td class="c"><select class="conf badge b-low" data-field="confidence" aria-label="Confidence for question 25"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low" selected>Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 25">Recent discussion; details not yet shared.</td></tr>
+<tr data-q="26" data-cat="Additional Scope"><td class="n">26</td><td class="q">Zelle backend reporting: what is in scope?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 26">Not yet defined. Assume reporting workloads that move to Snowflake if Zelle goes live in Year 1.</td><td class="c"><select class="conf badge b-low" data-field="confidence" aria-label="Confidence for question 26"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low" selected>Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 26">Recent discussion; scope to be confirmed.</td></tr>
+<tr data-q="27" data-cat="Additional Scope"><td class="n">27</td><td class="q">HR analytics: users, sources, and timing?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 27">Not yet quantified. Assume a small analytics workload (tens of users, sub-TB) in a later phase.</td><td class="c"><select class="conf badge b-low" data-field="confidence" aria-label="Confidence for question 27"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low" selected>Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 27">Recent discussion.</td></tr>
+<tr data-q="28" data-cat="Additional Scope"><td class="n">28</td><td class="q">Data exchange / collaboration: number of contributing and consuming institutions, share volume, and refresh frequency?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 28">Est. dozens of financial institution partners exchanging data via secure sharing; daily to near-real-time refresh. Shares over Iceberg tables where interoperability is required.</td><td class="c"><select class="conf badge b-lowmed" data-field="confidence" aria-label="Confidence for question 28"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium" selected>Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 28">Recent design review on data exchange and analytics needs.</td></tr>
+<tr data-q="29" data-cat="Additional Scope"><td class="n">29</td><td class="q">Delivery model: what share of migration will your SI partner, Snowflake Professional Services, and your team deliver?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 29">Assume your existing SI partner leads migration build, Snowflake Professional Services supports architecture and scoping, and your team owns validation, cutover, and operations.</td><td class="c"><select class="conf badge b-medlow" data-field="confidence" aria-label="Confidence for question 29"><option value="High">High</option><option value="Medium">Medium</option><option value="Medium-Low" selected>Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 29">Recent discussions on implementation scoping.</td></tr>
+<tr data-q="30" data-cat="Additional Scope"><td class="n">30</td><td class="q">Governance and catalog integration?</td><td class="a" contenteditable="true" spellcheck="true" data-field="answer" aria-label="Working assumption for question 30">Alation remains the business catalog; Iceberg tables registered in a technical catalog. Raw (audit/replay), Cleansed and Curated (consumption) layers. Lineage and quality status are expected to hydrate the catalog automatically.</td><td class="c"><select class="conf badge b-med" data-field="confidence" aria-label="Confidence for question 30"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Medium-Low">Medium-Low</option><option value="Low-Medium">Low-Medium</option><option value="Low">Low</option></select></td><td class="r" contenteditable="true" spellcheck="true" data-field="rationale" aria-label="Basis for question 30">Customer platform requirements document; catalog integration pattern to confirm.</td></tr>
+</tbody></table></div>
+<h2 id="next"><span class="num">5</span>Discussion Priorities <small style="font-weight:400;font-size:13px;color:var(--muted)">(biggest impact on the model)</small></h2><ol class="prio">
+<li><strong>Batch ingest volume</strong>: reconcile ~3 TB/month with the 4,000 × 4 MB reload figure. Drives Q9 and Q10.</li><li><strong>Legacy compute baseline</strong>: confirm the scope of the 1.37M vCore-hours (Q23); this anchors the compute estimate.</li><li><strong>Latency targets</strong>: 3-second streaming freshness (Q14) and 5 ms online feature lookups (Q19) shape the serving architecture.</li><li><strong>Business unit ramp and added scope</strong>: Zelle timing (Q1) and Paze, Certos databases, Zelle reporting, HR analytics (Q24–27) set the consumption ramp.</li><li><strong>Isolation and DR multipliers</strong>: FCRA isolation (Q22) and the active-active split (Q7) multiply compute and storage.</li></ol>
+
+<h2 id="notes"><span class="num">6</span>Notes</h2>
+<div class="caveat">These are working assumptions for discussion, based on the demand plan your team shared, our recent working sessions, and typical industry patterns. They are <strong>not confirmed</strong> and should be replaced with your actual figures before the sizing model is finalized.</div>
+<footer><span>Prepared by Snowflake for Early Warning Services</span><span>October 2026 &middot; Draft</span></footer></div>
+<script type="application/json" id="ews-original">{"1": {"answer": "Certos first; Zelle potentially in Year 1. Paze (Redshift consolidation) and additional analytics use cases in later phases.", "confidence": "Medium", "rationale": "Demand plan; recent working sessions."}, "2": {"answer": "5 environments: Dev, QA, UAT, Pre-Prod, Prod. Pre-Prod is a mirrored \"shadow\" of Prod for blue-green/canary releases, with new pipelines running ~2 weeks before promotion, so Pre-Prod is sized near Prod. Assume separate accounts (or separate private endpoints) for Prod and Pre-Prod; lower environments share an account at ~10–20% of Prod compute.", "confidence": "Medium", "rationale": "Demand plan; endpoint separation still open."}, "3": {"answer": "Private connectivity required (PrivateLink) for all environments; no public endpoints.", "confidence": "High", "rationale": "Demand plan."}, "4": {"answer": "Iceberg tables only for now. Catalog approach still being finalized; sizing assumes Snowflake compute over Iceberg storage in your cloud account.", "confidence": "Medium", "rationale": "Demand plan; catalog decision in progress."}, "5": {"answer": "~200 TB in Year 1, growing 20–50% per year: ~240–300 TB in Year 2 and ~290–450 TB in Year 3.", "confidence": "High", "rationale": "Demand plan; Year 2–3 extrapolated."}, "6": {"answer": "~30% (initial planning assumption), with the remainder in Years 2–3.", "confidence": "Medium", "rationale": "Demand plan."}, "7": {"answer": "Cross-region replication across US East and US West; ~70% of workloads active-active, ~30% active-passive. Please confirm whether ~70% refers to the active-active DR share or to expected Prod/Pre-Prod utilization, and which workloads are Tier 0 (active-active) vs Tier 1/2 (active-passive).", "confidence": "Medium-Low", "rationale": "Demand plan; which workloads fall in each group is not yet defined."}, "8": {"answer": "Point-in-time needs range from 90 days to 3–5 years; 7-year regulatory retention. Assume short Time Travel (1–7 days) plus Iceberg snapshots and archival tiers for longer windows.", "confidence": "Medium", "rationale": "Demand plan; retention policy being confirmed."}, "9": {"answer": "20 production feeds (~4,000 files total); ~3 TB/month (~100 GB/day) at go-live.", "confidence": "Medium", "rationale": "Demand plan; see section 3."}, "10": {"answer": "Your demand plan shows <strong>~0.5% of rows per run<\/strong>; our 8/18 discussion noted <strong>~50% of data is inserts/updates/deletes<\/strong>. We have sized at 0.5% per run — please confirm which applies, as a 50% change rate would materially raise merge compute. Full reloads: 4,000/month × ~4 MB (needs validation). Periodic historical backfills during Cloudera migration.", "confidence": "Low", "rationale": "Demand plan and 8/18 scoping discussion differ; needs confirmation."}, "11": {"answer": "10-minute completion SLA per batch; primarily fixed-width files; data-quality gating on every run; exactly-once processing with deduplication; ~0.05% quarantine/reject rate.", "confidence": "High", "rationale": "Demand plan."}, "12": {"answer": "0 at go-live, growing to ~10 per day.", "confidence": "Medium", "rationale": "Demand plan."}, "13": {"answer": "10 production streams; average 7.6 records/sec at ~10 KB; planning peak 200 records/sec; monthly burst of 2,000 records/sec for 30 minutes; stress scenario 10,000 records/sec × 10 KB. 24/7 operation.", "confidence": "High", "rationale": "Demand plan."}, "14": {"answer": "~3-second freshness target to the gold layer; ~250 reads/sec to an online sink. Candidate pattern: Snowpipe Streaming / Openflow into Iceberg with Dynamic Tables; low-latency serving layer for online reads.", "confidence": "Medium-Low", "rationale": "Demand plan; serving pattern to be confirmed."}, "15": {"answer": "Kinesis-based CDC, growing from 1 to 10 sources at ~100 records/sec; long-term raw retention.", "confidence": "Medium", "rationale": "Demand plan."}, "16": {"answer": "~175 dashboards across ~30 business units; ~500 active plus ~300 reporting users; ~10 concurrent at peak today, planned to double for scale. Please confirm whether 10 refers to concurrent queries or users; for 800 users we would typically plan 40–80 concurrent queries. The BI environment is designed for 20–30 concurrent users.", "confidence": "Medium-Low", "rationale": "Demand plan; peak concurrency looks low for the user base."}, "17": {"answer": "~99% scheduled extracts / manual files today; 50 ms p99 warm-query target (aspirational); materialized serving tables acceptable; multi-cluster autoscaling; usage Mon–Fri 7am–7pm ET with ~8-second startup tolerated. BI tools: Tableau, Looker, Business Objects, Infoburst.", "confidence": "Medium", "rationale": "Demand plan."}, "18": {"answer": "~10 datamarts today, ~20 by year end; daily incremental refresh.", "confidence": "High", "rationale": "Demand plan."}, "19": {"answer": "200 feature tables × 20 features; ~20K entities as the planning number; online lookups at 2,500 QPS with 5 ms p99; ~80% batch features today, moving toward 50/50 batch and streaming.", "confidence": "Medium", "rationale": "Demand plan; entity count is a planning number."}, "20": {"answer": "~60 TB × 30 jobs per month; full feature rebuilds 2+ times per year. Feature engineering moves from ~80% batch to a 50/50 batch/streaming split over 2–3 years.", "confidence": "Medium", "rationale": "Demand plan."}, "21": {"answer": "12 models in active development in Year 1; quarterly retraining minimum; ~300 TB training footprint; CPU only at go-live (GPU options and natural-language/LLM querying of interest for later phases); ~120 data science user-hours/day; 30+ experiments/month. Hyperparameter tuning not yet scoped (assume 1×–5× trials per run).", "confidence": "Medium", "rationale": "Demand plan; tuning multiplier open."}, "22": {"answer": "~60% of data and workloads are FCRA-regulated. FCRA and non-FCRA data are structurally separated (separate tables or access boundaries), FCRA tags are preserved through lineage, and access is controlled via ABAC/RBAC. Assume a separate account or dedicated databases and warehouses for FCRA data.", "confidence": "Medium-Low", "rationale": "Demand plan; isolation model to be confirmed."}, "23": {"answer": "~1,367,252 vCore-hours and ~5,916,160 GB-hours of memory per 30 days. Please confirm which platforms and workloads this covers (Cloudera only, or all ML and batch) so we can map it to Snowflake credits.", "confidence": "Low-Medium", "rationale": "Demand plan; scope of the baseline unclear."}, "24": {"answer": "~$100K/yr Redshift spend today; est. low tens of TB. Assume consolidation in Year 1–2 after Certos go-live.", "confidence": "Low-Medium", "rationale": "Recent discussion of Redshift on the Paze side."}, "25": {"answer": "Not yet quantified. Assume a handful of databases, single-digit TB, migrated alongside the Certos go-live.", "confidence": "Low", "rationale": "Recent discussion; details not yet shared."}, "26": {"answer": "Not yet defined. Assume reporting workloads that move to Snowflake if Zelle goes live in Year 1.", "confidence": "Low", "rationale": "Recent discussion; scope to be confirmed."}, "27": {"answer": "Not yet quantified. Assume a small analytics workload (tens of users, sub-TB) in a later phase.", "confidence": "Low", "rationale": "Recent discussion."}, "28": {"answer": "Est. dozens of financial institution partners exchanging data via secure sharing; daily to near-real-time refresh. Shares over Iceberg tables where interoperability is required.", "confidence": "Low-Medium", "rationale": "Recent design review on data exchange and analytics needs."}, "29": {"answer": "Assume your existing SI partner leads migration build, Snowflake Professional Services supports architecture and scoping, and your team owns validation, cutover, and operations.", "confidence": "Medium-Low", "rationale": "Recent discussions on implementation scoping."}, "30": {"answer": "Alation remains the business catalog; Iceberg tables registered in a technical catalog. Raw (audit/replay), Cleansed and Curated (consumption) layers. Lineage and quality status are expected to hydrate the catalog automatically.", "confidence": "Medium", "rationale": "Customer platform requirements document; catalog integration pattern to confirm."}}</script>
+<script type="application/json" id="ews-state">{"savedAt": null, "items": {}}</script>
+<script>
+(function () {
+  'use strict';
+  var ORDER = ['High', 'Medium', 'Medium-Low', 'Low-Medium', 'Low'];
+  var CLS = { 'High': 'b-high', 'Medium': 'b-med', 'Medium-Low': 'b-medlow', 'Low-Medium': 'b-lowmed', 'Low': 'b-low' };
+  var KEY = 'ews-sizing-working-assumptions-v1';
+  var ORIG = JSON.parse(document.getElementById('ews-original').textContent);
+  var stateEl = document.getElementById('ews-state');
+  var baked = JSON.parse(stateEl.textContent || '{}');
+  var rows = Array.prototype.slice.call(document.querySelectorAll('tr[data-q]'));
+  var statusEl = document.getElementById('save-status');
+  var countEl = document.getElementById('edit-count');
+  var storageOK = true, lastSaved = null, timer = null;
+
+  function lsGet() { try { return JSON.parse(window.localStorage.getItem(KEY) || 'null'); } catch (e) { storageOK = false; return null; } }
+  function lsSet(v) { try { window.localStorage.setItem(KEY, JSON.stringify(v)); return true; } catch (e) { storageOK = false; return false; } }
+
+  // Allow only simple inline formatting from contenteditable / stored state.
+  var ALLOWED = { STRONG: 1, B: 1, EM: 1, I: 1, BR: 1 };
+  function sanitize(markup) {
+    var t = document.createElement('template');
+    t.innerHTML = markup == null ? '' : String(markup);
+    var out = document.createElement('div');
+    (function walk(srcNode, dst) {
+      Array.prototype.forEach.call(srcNode.childNodes, function (n) {
+        if (n.nodeType === 3) { dst.appendChild(document.createTextNode(n.nodeValue)); }
+        else if (n.nodeType === 1) {
+          if (ALLOWED[n.tagName]) { var e = document.createElement(n.tagName.toLowerCase()); dst.appendChild(e); walk(n, e); }
+          else if (n.tagName !== 'SCRIPT' && n.tagName !== 'STYLE') {
+            if ((n.tagName === 'DIV' || n.tagName === 'P') && dst.childNodes.length) dst.appendChild(document.createElement('br'));
+            walk(n, dst);
+          }
+        }
+      });
+    })(t.content, out);
+    return out.innerHTML.replace(/(<br>\s*)+$/, '').trim();
+  }
+  function norm(s) { return sanitize(s).replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function plain(s) { var d = document.createElement('div'); d.innerHTML = sanitize(s).replace(/<br>/g, '\n'); return (d.textContent || '').trim(); }
+
+  function cell(row, f) { return row.querySelector('[data-field="' + f + '"]'); }
+  function readRow(row) {
+    return { answer: sanitize(cell(row, 'answer').innerHTML), confidence: cell(row, 'confidence').value, rationale: sanitize(cell(row, 'rationale').innerHTML) };
+  }
+  function setConf(sel, v) {
+    if (ORDER.indexOf(v) < 0) return;
+    sel.value = v;
+    sel.className = 'conf badge ' + CLS[v];
+    Array.prototype.forEach.call(sel.options, function (o) { if (o.value === v) o.setAttribute('selected', ''); else o.removeAttribute('selected'); });
+  }
+  function applyRow(row, item) {
+    if (!item) return;
+    if (typeof item.answer === 'string') cell(row, 'answer').innerHTML = sanitize(item.answer);
+    if (typeof item.rationale === 'string') cell(row, 'rationale').innerHTML = sanitize(item.rationale);
+    if (item.confidence) setConf(cell(row, 'confidence'), item.confidence);
+  }
+  function collect() { var o = {}; rows.forEach(function (r) { o[r.getAttribute('data-q')] = readRow(r); }); return o; }
+
+  function refresh() {
+    var edited = 0, counts = {};
+    ORDER.forEach(function (c) { counts[c] = 0; });
+    rows.forEach(function (r) {
+      var q = r.getAttribute('data-q'), cur = readRow(r), o = ORIG[q], rowEdited = false;
+      counts[cur.confidence] = (counts[cur.confidence] || 0) + 1;
+      ['answer', 'rationale'].forEach(function (f) {
+        var ch = norm(cur[f]) !== norm(o[f]); cell(r, f).classList.toggle('edited', ch); if (ch) rowEdited = true;
+      });
+      var cch = cur.confidence !== o.confidence;
+      cell(r, 'confidence').parentNode.classList.toggle('edited', cch); if (cch) rowEdited = true;
+      if (rowEdited) edited++;
+    });
+    countEl.textContent = edited + (edited === 1 ? ' question edited' : ' questions edited');
+    var total = rows.length;
+    Array.prototype.forEach.call(document.querySelectorAll('#conf-dist span[data-c]'), function (s) {
+      var c = s.getAttribute('data-c'), n = counts[c] || 0;
+      s.style.width = (n / total * 100).toFixed(1) + '%';
+      s.style.display = n ? '' : 'none';
+      s.title = c + ': ' + n;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-cnt]'), function (el) { el.textContent = counts[el.getAttribute('data-cnt')] || 0; });
+  }
+
+  function fmt(iso) { try { return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return iso; } }
+  function setStatus(prefix) {
+    var t = prefix || '';
+    if (lastSaved) t += (t ? ' · ' : '') + 'Last saved ' + fmt(lastSaved);
+    if (!storageOK) t += (t ? ' · ' : '') + 'Browser storage unavailable — use Save / Download to keep edits';
+    statusEl.textContent = t || 'No edits yet — original assumptions';
+  }
+
+  function saveNow(prefix) {
+    timer = null;
+    var s = { savedAt: new Date().toISOString(), items: collect() };
+    lastSaved = s.savedAt;
+    var ok = lsSet(s);
+    setStatus(prefix || (ok ? 'Auto-saved in this browser' : ''));
+    return s;
+  }
+  function schedule() { refresh(); statusEl.textContent = 'Editing…'; if (timer) clearTimeout(timer); timer = setTimeout(function () { saveNow(); }, 700); }
+
+  function download(name, text, type) {
+    var blob = new Blob([text], { type: type });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name; a.style.display = 'none';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+  function stamp() { var d = new Date(), z = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + '_' + z(d.getHours()) + z(d.getMinutes()); }
+
+  // ---- initial load: baked-in state, then newer browser-saved edits ----
+  var state = baked, from = 'file', ls = lsGet();
+  if (ls && ls.items && ls.savedAt && (!baked.savedAt || ls.savedAt > baked.savedAt)) { state = ls; from = 'browser'; }
+  rows.forEach(function (r) { applyRow(r, state.items && state.items[r.getAttribute('data-q')]); });
+  lastSaved = state.savedAt || null;
+  refresh();
+  setStatus(lastSaved ? (from === 'browser' ? 'Restored edits saved in this browser' : 'Edits included in this file') : '');
+
+  // ---- editing events ----
+  rows.forEach(function (r) {
+    ['answer', 'rationale'].forEach(function (f) {
+      var el = cell(r, f);
+      el.addEventListener('input', schedule);
+      el.addEventListener('blur', function () { var clean = sanitize(el.innerHTML); if (clean !== el.innerHTML) el.innerHTML = clean; });
+      el.addEventListener('paste', function (e) {
+        e.preventDefault();
+        var text = (e.clipboardData || window.clipboardData).getData('text/plain') || '';
+        var sel = window.getSelection(); if (!sel.rangeCount) return;
+        var range = sel.getRangeAt(0); range.deleteContents();
+        var node = document.createTextNode(text); range.insertNode(node);
+        range.setStartAfter(node); range.collapse(true); sel.removeAllRanges(); sel.addRange(range);
+        schedule();
+      });
+    });
+    var s = cell(r, 'confidence');
+    s.addEventListener('change', function () { setConf(s, s.value); refresh(); saveNow(); });
+  });
+  window.addEventListener('beforeunload', function () { if (timer) { clearTimeout(timer); saveNow(); } });
+
+  // ---- Save / Download updated HTML ----
+  document.getElementById('btn-save').addEventListener('click', function () {
+    if (timer) clearTimeout(timer);
+    rows.forEach(function (r) {
+      ['answer', 'rationale'].forEach(function (f) { var el = cell(r, f); el.innerHTML = sanitize(el.innerHTML); });
+      var s = cell(r, 'confidence'); setConf(s, s.value);
+    });
+    refresh();
+    var st = saveNow('Downloaded updated copy');
+    stateEl.textContent = JSON.stringify(st).replace(/</g, '\\u003c');
+    var active = document.activeElement; if (active && active.blur) active.blur();
+    var out = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    download('EWS_Sizing_Model_Working_Assumptions_' + stamp() + '.html', out, 'text/html;charset=utf-8');
+  });
+
+  // ---- Export CSV ----
+  document.getElementById('btn-csv').addEventListener('click', function () {
+    function q(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }
+    var lines = [['Category', '#', 'Question', 'Working Assumption', 'Confidence', 'Basis', 'Edited'].map(q).join(',')];
+    rows.forEach(function (r) {
+      var n = r.getAttribute('data-q'), cur = readRow(r), o = ORIG[n];
+      var ed = norm(cur.answer) !== norm(o.answer) || norm(cur.rationale) !== norm(o.rationale) || cur.confidence !== o.confidence;
+      lines.push([r.getAttribute('data-cat'), n, r.querySelector('td.q').textContent.trim(), plain(cur.answer), cur.confidence, plain(cur.rationale), ed ? 'Yes' : 'No'].map(q).join(','));
+    });
+    download('EWS_Sizing_Model_Working_Assumptions_' + stamp() + '.csv', '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+    setStatus('Exported CSV');
+  });
+
+  // ---- Reset to original (two-click confirm) ----
+  var resetBtn = document.getElementById('btn-reset'), armTimer = null;
+  resetBtn.addEventListener('click', function () {
+    if (!resetBtn.classList.contains('armed')) {
+      resetBtn.classList.add('armed'); resetBtn.textContent = 'Click again to confirm reset';
+      armTimer = setTimeout(function () { resetBtn.classList.remove('armed'); resetBtn.textContent = 'Reset to original'; }, 4000);
+      return;
+    }
+    clearTimeout(armTimer); resetBtn.classList.remove('armed'); resetBtn.textContent = 'Reset to original';
+    if (timer) clearTimeout(timer);
+    rows.forEach(function (r) { applyRow(r, ORIG[r.getAttribute('data-q')]); });
+    refresh();
+    saveNow('Reset to original assumptions');
+  });
+})();
+</script></body></html>

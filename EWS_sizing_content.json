@@ -1,0 +1,289 @@
+{
+ "customer_name": "Early Warning Services",
+ "short_name": "EWS",
+ "slug": "ews",
+ "month_year": "October 2026",
+ "generated": "2026-10-30",
+ "purpose": "To build an accurate sizing model for the Early Warning data platform on Snowflake, we've drafted **working assumptions** for each sizing question, based largely on the demand plan your team shared and our recent working sessions. These are starting points only. Please confirm, correct, or replace each one so the final model reflects your actual workloads, growth, and timeline.",
+ "environment": [
+  [
+   "Business units in scope",
+   "Certos (DI) first; Zelle potentially in Year 1; Paze to follow"
+  ],
+  [
+   "Current platforms",
+   "Cloudera / Hadoop (HDFS, Hive feature store, HBase, SOLR), Kafka, Aerospike, MS SQL metrics DB; SFTP / Sterling file intake; Amazon Redshift (Paze); Oracle and on-premises databases supporting Certos analytics"
+  ],
+  [
+   "Target architecture",
+   "AWS S3 + Iceberg lakehouse (Raw / Cleansed / Curated); Alation catalog; private connectivity; cross-region DR; 5 environments (Dev, QA, UAT, Pre-Prod, Prod)"
+  ],
+  [
+   "Data scale",
+   "~200 TB in Year 1, growing 20–50% per year; 7-year regulatory retention"
+  ],
+  [
+   "Evaluated to date",
+   "Iceberg with Dynamic Tables, batch ingestion, Openflow streaming, concurrency, and feature store use cases"
+  ]
+ ],
+ "key_item": {
+  "title": "Batch ingest volume: ~3 TB/month vs. ~16 GB/month",
+  "intro": "The demand plan lists **~3 TB/month** of batch input at go-live, and separately **4,000 files/month × ~4 MB** for full reloads (marked \"needs validation\").",
+  "tiles": [
+   [
+    "Stated monthly batch input",
+    "~3 TB",
+    "≈ 100 GB / day"
+   ],
+   [
+    "4,000 files × 4 MB",
+    "~16 GB",
+    "per month"
+   ],
+   [
+    "Difference",
+    "~190×",
+    "between the two figures"
+   ]
+  ],
+  "outro": "Can you help us reconcile these? For example, is the 4 MB an average per file while some feeds are much larger, or does 3 TB include history, backfills, or other sources? Assumptions **Q9 and Q10** depend on this number and drive pipeline compute."
+ },
+ "categories": [
+  {
+   "title": "Platform & Environment",
+   "questions": [
+    {
+     "q": "Which business units go live, and in what order?",
+     "answer": "Certos first; Zelle potentially in Year 1. Paze (Redshift consolidation) and additional analytics use cases in later phases.",
+     "confidence": "Medium",
+     "basis": "Demand plan; recent working sessions."
+    },
+    {
+     "q": "How many environments, and how are they isolated?",
+     "answer": "5 environments: Dev, QA, UAT, Pre-Prod, Prod. Pre-Prod is a mirrored \"shadow\" of Prod for blue-green/canary releases, with new pipelines running ~2 weeks before promotion, so Pre-Prod is sized near Prod. Assume separate accounts (or separate private endpoints) for Prod and Pre-Prod; lower environments share an account at ~10–20% of Prod compute.",
+     "confidence": "Medium",
+     "basis": "Demand plan; endpoint separation still open."
+    },
+    {
+     "q": "Network / data-residency constraints?",
+     "answer": "Private connectivity required (PrivateLink) for all environments; no public endpoints.",
+     "confidence": "High",
+     "basis": "Demand plan."
+    },
+    {
+     "q": "Iceberg-native requirement?",
+     "answer": "Iceberg tables only for now. Catalog approach still being finalized; sizing assumes Snowflake compute over Iceberg storage in your cloud account.",
+     "confidence": "Medium",
+     "basis": "Demand plan; catalog decision in progress."
+    },
+    {
+     "q": "Year-1 data volume and year-over-year growth?",
+     "answer": "~200 TB in Year 1, growing 20–50% per year: ~240–300 TB in Year 2 and ~290–450 TB in Year 3.",
+     "confidence": "High",
+     "basis": "Demand plan; Year 2–3 extrapolated."
+    },
+    {
+     "q": "Share of Cloudera workload migrating in Year 1?",
+     "answer": "~30% (initial planning assumption), with the remainder in Years 2–3.",
+     "confidence": "Medium",
+     "basis": "Demand plan."
+    },
+    {
+     "q": "Region / DR posture?",
+     "answer": "Cross-region replication across US East and US West; ~70% of workloads active-active, ~30% active-passive. Please confirm whether ~70% refers to the active-active DR share or to expected Prod/Pre-Prod utilization, and which workloads are Tier 0 (active-active) vs Tier 1/2 (active-passive).",
+     "confidence": "Medium-Low",
+     "basis": "Demand plan; which workloads fall in each group is not yet defined."
+    },
+    {
+     "q": "Point-in-time recovery and retention?",
+     "answer": "Point-in-time needs range from 90 days to 3–5 years; 7-year regulatory retention. Assume short Time Travel (1–7 days) plus Iceberg snapshots and archival tiers for longer windows.",
+     "confidence": "Medium",
+     "basis": "Demand plan; retention policy being confirmed."
+    }
+   ]
+  },
+  {
+   "title": "Data Engineering – Batch",
+   "questions": [
+    {
+     "q": "Production batch feeds and daily/monthly input volume?",
+     "answer": "20 production feeds (~4,000 files total); ~3 TB/month (~100 GB/day) at go-live.",
+     "confidence": "Medium",
+     "basis": "Demand plan; see section 3."
+    },
+    {
+     "q": "Incremental change rate and full reload / backfill frequency?",
+     "answer": "Your demand plan shows **~0.5% of rows per run**; our 8/18 discussion noted **~50% of data is inserts/updates/deletes**. We have sized at 0.5% per run — please confirm which applies, as a 50% change rate would materially raise merge compute. Full reloads: 4,000/month × ~4 MB (needs validation). Periodic historical backfills during Cloudera migration.",
+     "confidence": "Low",
+     "basis": "Demand plan and 8/18 scoping discussion differ; needs confirmation."
+    },
+    {
+     "q": "Completion SLA, formats, and data-quality requirements?",
+     "answer": "10-minute completion SLA per batch; primarily fixed-width files; data-quality gating on every run; exactly-once processing with deduplication; ~0.05% quarantine/reject rate.",
+     "confidence": "High",
+     "basis": "Demand plan."
+    },
+    {
+     "q": "Batch inference pipelines per day?",
+     "answer": "0 at go-live, growing to ~10 per day.",
+     "confidence": "Medium",
+     "basis": "Demand plan."
+    }
+   ]
+  },
+  {
+   "title": "Streaming & CDC",
+   "questions": [
+    {
+     "q": "Stream count and event rates (average, peak, burst, stress)?",
+     "answer": "10 production streams; average 7.6 records/sec at ~10 KB; planning peak 200 records/sec; monthly burst of 2,000 records/sec for 30 minutes; stress scenario 10,000 records/sec × 10 KB. 24/7 operation.",
+     "confidence": "High",
+     "basis": "Demand plan."
+    },
+    {
+     "q": "End-to-end freshness and online read requirements?",
+     "answer": "~3-second freshness target to the gold layer; ~250 reads/sec to an online sink. Candidate pattern: Snowpipe Streaming / Openflow into Iceberg with Dynamic Tables; low-latency serving layer for online reads.",
+     "confidence": "Medium-Low",
+     "basis": "Demand plan; serving pattern to be confirmed."
+    },
+    {
+     "q": "CDC sources and change rate; raw retention?",
+     "answer": "Kinesis-based CDC, growing from 1 to 10 sources at ~100 records/sec; long-term raw retention.",
+     "confidence": "Medium",
+     "basis": "Demand plan."
+    }
+   ]
+  },
+  {
+   "title": "BI & SQL Analytics",
+   "questions": [
+    {
+     "q": "Dashboards, user population, and peak concurrency?",
+     "answer": "~175 dashboards across ~30 business units; ~500 active plus ~300 reporting users; ~10 concurrent at peak today, planned to double for scale. Please confirm whether 10 refers to concurrent queries or users; for 800 users we would typically plan 40–80 concurrent queries. The BI environment is designed for 20–30 concurrent users.",
+     "confidence": "Medium-Low",
+     "basis": "Demand plan; peak concurrency looks low for the user base."
+    },
+    {
+     "q": "Query patterns, latency target, and warehouse policy?",
+     "answer": "~99% scheduled extracts / manual files today; 50 ms p99 warm-query target (aspirational); materialized serving tables acceptable; multi-cluster autoscaling; usage Mon–Fri 7am–7pm ET with ~8-second startup tolerated. BI tools: Tableau, Looker, Business Objects, Infoburst.",
+     "confidence": "Medium",
+     "basis": "Demand plan."
+    },
+    {
+     "q": "Datamarts and refresh cadence?",
+     "answer": "~10 datamarts today, ~20 by year end; daily incremental refresh.",
+     "confidence": "High",
+     "basis": "Demand plan."
+    }
+   ]
+  },
+  {
+   "title": "Machine Learning",
+   "questions": [
+    {
+     "q": "Feature engineering: feature tables, entities, and online lookup target?",
+     "answer": "200 feature tables × 20 features; ~20K entities as the planning number; online lookups at 2,500 QPS with 5 ms p99; ~80% batch features today, moving toward 50/50 batch and streaming.",
+     "confidence": "Medium",
+     "basis": "Demand plan; entity count is a planning number."
+    },
+    {
+     "q": "Offline training-set generation and rebuilds?",
+     "answer": "~60 TB × 30 jobs per month; full feature rebuilds 2+ times per year. Feature engineering moves from ~80% batch to a 50/50 batch/streaming split over 2–3 years.",
+     "confidence": "Medium",
+     "basis": "Demand plan."
+    },
+    {
+     "q": "Model training: models, cadence, data, compute, and DS usage?",
+     "answer": "12 models in active development in Year 1; quarterly retraining minimum; ~300 TB training footprint; CPU only at go-live (GPU options and natural-language/LLM querying of interest for later phases); ~120 data science user-hours/day; 30+ experiments/month. Hyperparameter tuning not yet scoped (assume 1×–5× trials per run).",
+     "confidence": "Medium",
+     "basis": "Demand plan; tuning multiplier open."
+    },
+    {
+     "q": "Restricted / FCRA workloads requiring dedicated isolation?",
+     "answer": "~60% of data and workloads are FCRA-regulated. FCRA and non-FCRA data are structurally separated (separate tables or access boundaries), FCRA tags are preserved through lineage, and access is controlled via ABAC/RBAC. Assume a separate account or dedicated databases and warehouses for FCRA data.",
+     "confidence": "Medium-Low",
+     "basis": "Demand plan; isolation model to be confirmed."
+    },
+    {
+     "q": "Legacy compute baseline (representative 30 days)?",
+     "answer": "~1,367,252 vCore-hours and ~5,916,160 GB-hours of memory per 30 days. Please confirm which platforms and workloads this covers (Cloudera only, or all ML and batch) so we can map it to Snowflake credits.",
+     "confidence": "Low-Medium",
+     "basis": "Demand plan; scope of the baseline unclear."
+    }
+   ]
+  },
+  {
+   "title": "Additional Scope",
+   "additional": true,
+   "questions": [
+    {
+     "q": "Paze Redshift: data volume, workloads, and consolidation timing?",
+     "answer": "~$100K/yr Redshift spend today; est. low tens of TB. Assume consolidation in Year 1–2 after Certos go-live.",
+     "confidence": "Low-Medium",
+     "basis": "Recent discussion of Redshift on the Paze side."
+    },
+    {
+     "q": "Certos analytics databases (Oracle / on-premises): count, volume, and timing?",
+     "answer": "Not yet quantified. Assume a handful of databases, single-digit TB, migrated alongside the Certos go-live.",
+     "confidence": "Low",
+     "basis": "Recent discussion; details not yet shared."
+    },
+    {
+     "q": "Zelle backend reporting: what is in scope?",
+     "answer": "Not yet defined. Assume reporting workloads that move to Snowflake if Zelle goes live in Year 1.",
+     "confidence": "Low",
+     "basis": "Recent discussion; scope to be confirmed."
+    },
+    {
+     "q": "HR analytics: users, sources, and timing?",
+     "answer": "Not yet quantified. Assume a small analytics workload (tens of users, sub-TB) in a later phase.",
+     "confidence": "Low",
+     "basis": "Recent discussion."
+    },
+    {
+     "q": "Data exchange / collaboration: number of contributing and consuming institutions, share volume, and refresh frequency?",
+     "answer": "Est. dozens of financial institution partners exchanging data via secure sharing; daily to near-real-time refresh. Shares over Iceberg tables where interoperability is required.",
+     "confidence": "Low-Medium",
+     "basis": "Recent design review on data exchange and analytics needs."
+    },
+    {
+     "q": "Delivery model: what share of migration will your SI partner, Snowflake Professional Services, and your team deliver?",
+     "answer": "Assume your existing SI partner leads migration build, Snowflake Professional Services supports architecture and scoping, and your team owns validation, cutover, and operations.",
+     "confidence": "Medium-Low",
+     "basis": "Recent discussions on implementation scoping."
+    },
+    {
+     "q": "Governance and catalog integration?",
+     "answer": "Alation remains the business catalog; Iceberg tables registered in a technical catalog. Raw (audit/replay), Cleansed and Curated (consumption) layers. Lineage and quality status are expected to hydrate the catalog automatically.",
+     "confidence": "Medium",
+     "basis": "Customer platform requirements document; catalog integration pattern to confirm."
+    }
+   ]
+  }
+ ],
+ "additional_intro": "Raised in recent working sessions; these extend the model beyond the demand plan.",
+ "priorities": [
+  [
+   "Batch ingest volume",
+   "reconcile ~3 TB/month with the 4,000 × 4 MB reload figure. Drives Q9 and Q10."
+  ],
+  [
+   "Legacy compute baseline",
+   "confirm the scope of the 1.37M vCore-hours (Q23); this anchors the compute estimate."
+  ],
+  [
+   "Latency targets",
+   "3-second streaming freshness (Q14) and 5 ms online feature lookups (Q19) shape the serving architecture."
+  ],
+  [
+   "Business unit ramp and added scope",
+   "Zelle timing (Q1) and Paze, Certos databases, Zelle reporting, HR analytics (Q24–27) set the consumption ramp."
+  ],
+  [
+   "Isolation and DR multipliers",
+   "FCRA isolation (Q22) and the active-active split (Q7) multiply compute and storage."
+  ]
+ ],
+ "notes": "These are working assumptions for discussion, based on the demand plan your team shared, our recent working sessions, and typical industry patterns. They are **not confirmed** and should be replaced with your actual figures before the sizing model is finalized."
+}
