@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 560" width="1100" height="560" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="13">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#11567F"/></marker>
+    <style>
+      .src{fill:#e8f6fc;stroke:#29B5E8;stroke-width:1.5}
+      .skill{fill:#11567F;stroke:#0b3550;stroke-width:1.5}
+      .cust{fill:#eef8ee;stroke:#1e8e3e;stroke-width:1.5}
+      .int{fill:#fdecea;stroke:#d93025;stroke-width:1.5}
+      .t{fill:#1f2937}.w{fill:#fff}.m{fill:#5b6b7b;font-size:11.5px}
+      .h{font-weight:700;font-size:14px}
+      .ln{stroke:#11567F;stroke-width:1.6;fill:none;marker-end:url(#ar)}
+      .dash{stroke-dasharray:6 4}
+    </style>
+  </defs>
+  <rect width="1100" height="560" fill="#ffffff"/>
+  <text x="550" y="32" text-anchor="middle" class="t" font-size="20" font-weight="700">Customer Sizing — Architecture</text>
+
+  <!-- Sources -->
+  <text x="110" y="70" text-anchor="middle" class="t h">Sources</text>
+  <rect class="src" x="20" y="85" width="180" height="52" rx="8"/><text x="110" y="107" text-anchor="middle" class="t h">Salesforce (Snowhouse)</text><text x="110" y="125" text-anchor="middle" class="m">account · opp · revenue</text>
+  <rect class="src" x="20" y="150" width="180" height="52" rx="8"/><text x="110" y="172" text-anchor="middle" class="t h">Zoom</text><text x="110" y="190" text-anchor="middle" class="m">meetings, summaries, notes</text>
+  <rect class="src" x="20" y="215" width="180" height="52" rx="8"/><text x="110" y="237" text-anchor="middle" class="t h">Gmail</text><text x="110" y="255" text-anchor="middle" class="m">customer threads + attachments</text>
+  <rect class="src" x="20" y="280" width="180" height="52" rx="8"/><text x="110" y="302" text-anchor="middle" class="t h">Google Drive (optional)</text><text x="110" y="320" text-anchor="middle" class="m">requirements, demand plans</text>
+
+  <!-- Skill 1 -->
+  <rect class="skill" x="270" y="140" width="220" height="140" rx="12"/>
+  <text x="380" y="168" text-anchor="middle" class="w h">customer-sizing-doc</text>
+  <text x="380" y="192" text-anchor="middle" class="w" font-size="12">Detect New Acquisition / Expansion</text>
+  <text x="380" y="211" text-anchor="middle" class="w" font-size="12">Pick question bank, draft answers</text>
+  <text x="380" y="230" text-anchor="middle" class="w" font-size="12">Customer-safe scrub</text>
+  <text x="380" y="249" text-anchor="middle" class="w" font-size="12">render_sizing.py + template</text>
+  <text x="380" y="268" text-anchor="middle" class="w" font-size="11" opacity=".8">Cortex Code skill</text>
+  <path class="ln" d="M200,111 C240,111 240,180 268,185"/>
+  <path class="ln" d="M200,176 L268,200"/>
+  <path class="ln" d="M200,241 L268,225"/>
+  <path class="ln" d="M200,306 C240,306 240,250 268,245"/>
+
+  <!-- Customer doc -->
+  <rect class="cust" x="560" y="150" width="220" height="120" rx="10"/>
+  <text x="670" y="176" text-anchor="middle" class="t h">Sizing Working Assumptions</text>
+  <text x="670" y="195" text-anchor="middle" class="m">editable HTML · customer-facing</text>
+  <text x="670" y="216" text-anchor="middle" class="m">answer · confidence · basis per Q</text>
+  <text x="670" y="235" text-anchor="middle" class="m">JSON: &lt;slug&gt;-original</text>
+  <text x="670" y="254" text-anchor="middle" class="m">Save / Download · CSV export</text>
+  <path class="ln" d="M490,210 L558,210"/>
+
+  <!-- Customer -->
+  <rect x="880" y="160" width="190" height="100" rx="50" fill="#fff7e6" stroke="#ef7d1a" stroke-width="1.5"/>
+  <text x="975" y="200" text-anchor="middle" class="t h">Customer</text>
+  <text x="975" y="220" text-anchor="middle" class="m">reviews &amp; edits</text>
+  <text x="975" y="237" text-anchor="middle" class="m">assumptions</text>
+  <path class="ln" d="M780,190 L878,190"/><text x="829" y="182" text-anchor="middle" class="m">send</text>
+
+  <!-- Returned doc -->
+  <rect class="cust" x="830" y="330" width="240" height="90" rx="10"/>
+  <text x="950" y="356" text-anchor="middle" class="t h">Returned HTML</text>
+  <text x="950" y="376" text-anchor="middle" class="m">original + &lt;slug&gt;-state (edits)</text>
+  <text x="950" y="395" text-anchor="middle" class="m">saved via Save / Download</text>
+  <path class="ln" d="M975,260 L975,328"/><text x="990" y="298" class="m">return</text>
+
+  <!-- Skill 2 -->
+  <rect class="skill" x="500" y="330" width="250" height="160" rx="12"/>
+  <text x="625" y="358" text-anchor="middle" class="w h">customer-sizing-plan</text>
+  <text x="625" y="382" text-anchor="middle" class="w" font-size="12">extract_edits.py → edit diff</text>
+  <text x="625" y="401" text-anchor="middle" class="w" font-size="12">Pricing (edition, $/credit, discount)</text>
+  <text x="625" y="420" text-anchor="middle" class="w" font-size="12">Credit model Y1–3 Low/Exp/High</text>
+  <text x="625" y="439" text-anchor="middle" class="w" font-size="12">SFDC + Zoom/Gmail account plan</text>
+  <text x="625" y="458" text-anchor="middle" class="w" font-size="12">render_plan.py + template</text>
+  <text x="625" y="478" text-anchor="middle" class="w" font-size="11" opacity=".8">Cortex Code skill</text>
+  <path class="ln" d="M830,375 L752,395"/>
+  <path class="ln dash" d="M70,332 L70,505 L560,505 L560,494"/>
+  <text x="250" y="500" class="m">internal SFDC / Zoom / Gmail context</text>
+
+  <!-- Internal output -->
+  <rect class="int" x="140" y="345" width="290" height="100" rx="10"/>
+  <text x="285" y="371" text-anchor="middle" class="t h" fill="#9b1c1c">Internal Sizing Account Plan</text>
+  <text x="285" y="390" text-anchor="middle" class="m">INTERNAL – do not share</text>
+  <text x="285" y="408" text-anchor="middle" class="m">edits · credits &amp; cost · account plan</text>
+  <text x="285" y="426" text-anchor="middle" class="m">risks · open questions · next steps</text>
+  <path class="ln" d="M500,395 L432,395"/>
+  <text x="285" y="462" text-anchor="middle" class="m">→ Account team</text>
+
+  <!-- Legend -->
+  <g transform="translate(20,535)">
+    <rect class="src" width="14" height="14" rx="3"/><text x="20" y="11" class="m">data source</text>
+    <rect class="skill" x="110" width="14" height="14" rx="3"/><text x="130" y="11" class="m">skill</text>
+    <rect class="cust" x="190" width="14" height="14" rx="3"/><text x="210" y="11" class="m">customer-facing artifact</text>
+    <rect class="int" x="370" width="14" height="14" rx="3"/><text x="390" y="11" class="m">internal artifact</text>
+    <text x="520" y="11" class="m">Both skills shared in snowhouse (USER$SDICKSON.SKILL_SHARING), category Sales Enablement</text>
+  </g>
+</svg>
