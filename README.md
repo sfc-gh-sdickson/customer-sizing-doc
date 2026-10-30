@@ -1,3 +1,6 @@
+<img src="Snowflake_Logo.svg" alt="Snowflake" width="160" align="left"/>
+<br clear="left"/>
+
 # Customer Sizing
 
 Two Cortex Code skills that take a Snowflake sizing engagement from discovery through to an internal account plan:
