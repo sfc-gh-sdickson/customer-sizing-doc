@@ -10,6 +10,8 @@ It pulls from four sources:
 
 It also works out whether the account is a **New Acquisition** or an **Existing Expansion**, and picks the right question set for that motion.
 
+When the customer sends the edited document back, use the companion skill **`customer-sizing-plan`** to build the internal sizing account plan and cost estimate (see [section 11](#11-when-the-customer-returns-the-document-customer-sizing-plan)).
+
 ---
 
 ## 1. Install
@@ -128,6 +130,52 @@ customer-sizing-doc/
 │   └── template-guide.md            # renderer behavior and customer-safe checklist
 ├── assets/Sizing_Model_template.html
 └── scripts/render_sizing.py         # content JSON → HTML, with self-validation
+```
+
+---
+
+## 11. When the customer returns the document: `customer-sizing-plan`
+
+`customer-sizing-plan` is the companion skill. It takes the HTML the customer edited and sent back, and builds an **INTERNAL sizing account plan** for the account team. The plan is one HTML file with a red "Internal – Do Not Share" banner on every page.
+
+**Install:** search **customer-sizing-plan** in Skills (*Sales Enablement*), or install from `snow://skill_catalog/USER$SDICKSON.SKILL_SHARING.CUSTOMER_SIZING_PLAN/`. A local copy goes in `~/.snowflake/cortex/skills/customer-sizing-plan/`.
+
+**Start it:** "Build the sizing account plan from `<returned file>.html`". Other prompts that start it: "returned sizing html", "estimated sizing", "credit estimate from customer answers".
+
+> The customer must click **Save / Download** in the document. That button writes their edits into the file they send back. If they don't, the skill warns you, and you can ask for the downloaded copy or the CSV export.
+
+| Step | What happens | You decide |
+|---|---|---|
+| 1. Extract edits | Compares the customer's answers with ours: changed, confidence only, added detail, unchanged | Confirm the edits and add any verbal clarifications |
+| 2. Pricing | Looks up the account in SFDC. Proposes Enterprise at $3/credit and $23/TB-month, or Business Critical if PrivateLink or regulated data is involved | Accept or override edition, rate, region and discount |
+| 3. Credit model | Estimates credits per workload for Years 1–3 (Low / Expected / High). Each figure cites its question numbers and formula, and is checked against stated spend and the opportunity amount | Approve or adjust |
+| 4. Account plan | Draws on SFDC opportunity, competitor and next steps, plus Zoom and Gmail. Internal facts **are allowed** here | — |
+| 5. Render | `<SLUG>_Internal_Sizing_Account_Plan.html`, checked in the browser | Final review |
+
+**Output sections:**
+1. Customer Edits vs Our Assumptions
+2. Estimated Consumption & Cost (KPIs, range chart, workload table, annual cost, 3-year total)
+3. Account Plan
+4. Risks, Open Questions & Next Steps
+
+The step outputs `<SLUG>_edits.json` and `<SLUG>_plan.json` are kept, so you can re-render later.
+
+> Prices are list-price planning assumptions, not a quote. Check them against the current price book before sharing figures. Never send this file to the customer.
+
+| Problem | Fix |
+|---|---|
+| "missing *-original or *-state" | The file wasn't produced by customer-sizing-doc, or it was re-saved in Word or Docs. Ask for the downloaded HTML or the CSV |
+| Everything shows "unchanged" | The customer didn't use Save / Download. Ask them to reopen the file in the same browser and click it |
+| "need low <= expected <= high" | Fix that workload's scenario values and re-render |
+
+```
+customer-sizing-plan/
+├── SKILL.md
+├── scripts/extract_edits.py         # returned HTML → edits.json
+├── scripts/render_plan.py           # plan.json + edits.json → internal HTML
+├── references/credit-model.md       # pricing defaults, warehouse rates, workload heuristics, scenarios
+├── references/sfdc-queries.md
+└── assets/Internal_Plan_template.html
 ```
 
 **Owner:** Stephen Dickson. If you change the skill locally, re-share it so the catalog gets the latest version.
